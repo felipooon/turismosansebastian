@@ -1,0 +1,43 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block page_title %}Destinos{% endblock %}
+
+{% block content %}
+<div class="form-grid">
+  <div class="card">
+    <h3 style="margin-top:0;">Destinos publicados</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Slug</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in destinations %}
+          <tr>
+            <td><strong>{{ d.name }}</strong></td>
+            <td style="font-size:12px; color:var(--text);">/destinos/?destino={{ d.slug }}</td>
+            <td>{% if d.is_active %}<span class="badge badge-confirmed">Activo</span>{% else %}<span class="badge badge-cancelled">Oculto</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Agregar nuevo destino</h3>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Guardar Destino</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

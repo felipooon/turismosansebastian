@@ -1,0 +1,108 @@
+{% extends 'tours/base.html' %}
+
+{% block header_class %}is-home{% endblock %}
+
+{% block content %}
+<section class="hero" style="background-image: url('{{ site_settings.hero_image_url }}');">
+  <div class="container hero-content">
+    <h1>{{ site_settings.site_name }}</h1>
+    <p class="hero-sub">Viajes y excursiones en Puerto Montt y la Región de Los Lagos</p>
+
+    <div class="dest-pills">
+      {% for d in destinations %}
+        <a class="dest-pill" href="{% url 'tours:tour_list' %}?destino={{ d.slug }}">{{ d.name }}</a>
+      {% endfor %}
+    </div>
+
+    <form class="search-box" action="{% url 'tours:tour_list' %}" method="get">
+      <div class="search-field">
+        <label for="destino">Destino</label>
+        <select id="destino" name="destino">
+          <option value="">Todos los destinos</option>
+          {% for d in destinations %}
+            <option value="{{ d.slug }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="search-field">
+        <label for="fecha">¿Cuándo?</label>
+        <input id="fecha" name="fecha" type="date">
+      </div>
+      <div class="search-field">
+        <label>Personas</label>
+        <div class="search-people">
+          <div>
+            <span>Adultos</span>
+            <input type="number" name="adultos" value="1" min="1" max="30">
+          </div>
+          <div>
+            <span>Niños</span>
+            <input type="number" name="ninos" value="0" min="0" max="30">
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="search-submit">Buscar</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Nuestros Tours desde Puerto Montt</h2>
+        <p class="section-subtitle">Explora los principales atractivos del sur de Chile junto a guías locales</p>
+      </div>
+      <a href="{% url 'tours:tour_list' %}" class="link-more">Ver todos los destinos →</a>
+    </div>
+
+    <div class="tour-grid">
+      {% for tour in featured_tours %}
+        <article class="tour-card">
+          <a href="{{ tour.get_absolute_url }}" class="tour-thumb">
+            <img src="{{ tour.get_image_url }}" alt="{{ tour.title }}" loading="lazy">
+            {% if tour.destination %}
+              <span class="tour-badge">{{ tour.destination.name }}</span>
+            {% endif %}
+          </a>
+          <div class="tour-body">
+            <div class="tour-meta">⏱ {{ tour.duration }}</div>
+            <h3 class="tour-title"><a href="{{ tour.get_absolute_url }}">{{ tour.title }}</a></h3>
+            <p class="tour-desc">{{ tour.short_description|truncatechars:105 }}</p>
+            <div class="tour-footer">
+              <div class="tour-price">
+                <small>Desde</small>
+                <strong>{{ tour.formatted_price }}</strong>
+              </div>
+              <a href="{{ tour.get_absolute_url }}" class="btn-primary">Ver tour</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="nuestra-historia" class="section section-gray">
+  <div class="container story-grid">
+    <div class="story-image">
+      <img src="{{ site_settings.about_image_url }}" alt="Equipo Turismo San Sebastián Puerto Montt" loading="lazy">
+    </div>
+    <div class="story-text">
+      <h2>Nuestra historia</h2>
+      <p>Somos una agencia de turismo con {{ site_settings.years_experience }} años de experiencia y queremos que conozcas cada rincón del Sur.</p>
+      <p>Debes venir preparado para cualquier condición de tiempo, lluvia, sol, viento, porque así es nuestra tierra.</p>
+      <p>Nuestro equipo está conformado por personas del Sur y que permite tener una visión más concreta de esta parte del mundo.</p>
+      <p>Bienvenidos y a disfrutar de todos nuestros tours a partir de ahora.</p>
+      <p class="story-highlight">¡Viajemos juntos el Sur de Chile!</p>
+    </div>
+  </div>
+</section>
+
+<section class="exp-banner" style="background-image: url('{{ site_settings.about_bg_url }}');">
+  <div class="container">
+    <div class="years">{{ site_settings.years_experience }}+</div>
+    <p>Años de experiencia recorriendo los hermosos lugares que tiene nuestra región</p>
+  </div>
+</section>
+{% endblock %}

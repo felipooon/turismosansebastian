@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Panel Corporativo | {{ site_settings.site_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --dark: #0f172a;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #475569;
+      --muted: #64748b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      display: flex;
+      min-height: 100vh;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, #0f172a 0%, #111c33 100%);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+      border-right: 1px solid #1e293b;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 18px;
+    }
+    .sidebar-brand img { height: 34px; width: auto; }
+    .nav-section {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 10px 12px 6px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-item {
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s, color 0.15s;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+    .nav-item.active {
+      background: rgba(37, 99, 235, 0.18);
+      color: #ffffff;
+      border-left-color: #3b82f6;
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Main Area */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .topbar-left { display: flex; flex-direction: column; }
+    .topbar-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .topbar h1 { font-size: 19px; font-weight: 700; margin: 2px 0 0; letter-spacing: -0.01em; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .user-chip {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+    .content { padding: 26px 32px; max-width: 1440px; width: 100%; }
+
+    /* KPIs & Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-card small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: block;
+    }
+    .stat-card strong {
+      font-size: 28px;
+      font-weight: 700;
+      display: block;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--dark); }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-wa { background: #16a34a; color: #fff; padding: 5px 10px; font-size: 12px; }
+    .btn-wa:hover { background: #15803d; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-pending { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .badge-contacted { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .badge-confirmed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .badge-cancelled { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      background: #f8fafc;
+    }
+    tbody tr:hover { background: #f8fafc; }
+
+    .alert-ok {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-field { margin-bottom: 14px; }
+    .form-field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+    .form-field input[type="text"],
+    .form-field input[type="number"],
+    .form-field input[type="email"],
+    .form-field input[type="url"],
+    .form-field input[type="date"],
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .stats-grid, .form-grid { grid-template-columns: 1fr; }
+      .content, .topbar { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="{{ site_settings.logo_url }}" alt="{{ site_settings.site_name }}">
+    </div>
+    <nav class="nav-list">
+      <div class="nav-section">Operaciones</div>
+      <a href="{% url 'panel:dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'booking_create' %}active{% endif %}">Agenda y Reservas</a>
+      <div class="nav-section">Catálogo</div>
+      <a href="{% url 'panel:tours' %}" class="nav-item {% if 'tour' in request.resolver_match.url_name %}active{% endif %}">Tours y Tarifas</a>
+      <a href="{% url 'panel:destinations' %}" class="nav-item {% if request.resolver_match.url_name == 'destinations' %}active{% endif %}">Destinos</a>
+      <div class="nav-section">Sistema</div>
+      <a href="{% url 'panel:settings' %}" class="nav-item {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">Configuración</a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'tours:home' %}" target="_blank" class="nav-item">Ver Sitio Público ↗</a>
+      <a href="/admin/" target="_blank" class="nav-item">Admin Técnico ↗</a>
+      <a href="{% url 'panel:logout' %}" class="nav-item">Cerrar Sesión</a>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-kicker">{{ site_settings.site_name }} · Gestión Operativa</span>
+        <h1>{% block page_title %}Panel Corporativo{% endblock %}</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="user-chip">{{ request.user.username }}</span>
+        {% block topbar_actions %}{% endblock %}
+      </div>
+    </header>
+    <main class="content">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert-ok">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'panel:dashboard' %}" class="btn btn-outline">← Volver a la Agenda</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:720px;">
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<small style="color:#c53030;">{{ field.errors|striptags }}</small>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Guardar en Agenda</button>
+  </form>
+</div>
+{% endblock %}

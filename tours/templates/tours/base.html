@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_settings.site_name }} – {{ site_settings.tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description }}{% endblock %}">
+  <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <meta property="og:title" content="{% block og_title %}{{ site_settings.site_name }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ site_settings.meta_description }}{% endblock %}">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'tours/css/style.css' %}">
+  {% block extra_head %}{% endblock %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TravelAgency",
+    "name": "{{ site_settings.site_name|escapejs }}",
+    "description": "{{ site_settings.meta_description|escapejs }}",
+    "telephone": "{{ site_settings.phone|escapejs }}",
+    "email": "{{ site_settings.email|escapejs }}",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "{{ site_settings.address|escapejs }}",
+      "addressLocality": "Puerto Montt",
+      "addressRegion": "Los Lagos",
+      "addressCountry": "CL"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header {% block header_class %}{% endblock %}">
+    <div class="container header-inner">
+      <a href="{% url 'tours:home' %}" class="brand">
+        <img src="{{ site_settings.logo_url }}" alt="{{ site_settings.site_name }}">
+      </a>
+      <nav class="main-nav">
+        <a href="{% url 'tours:home' %}">Inicio</a>
+        <a href="{% url 'tours:tour_list' %}">DESTINOS</a>
+        <a href="{% url 'tours:home' %}#nuestra-historia">Nuestra historia</a>
+        <a href="{% url 'panel:dashboard' %}" class="btn-admin">Panel</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>{{ site_settings.site_name }}</h4>
+          <p>{{ site_settings.tagline }}</p>
+          <p><strong>Dirección:</strong> {{ site_settings.address }}</p>
+          <p><strong>Teléfono:</strong> {{ site_settings.phone }}<br>
+             <strong>Email:</strong> {{ site_settings.email }}</p>
+        </div>
+        <div>
+          <h4>Destinos Populares</h4>
+          <ul class="footer-links">
+            {% for d in nav_destinations %}
+              <li><a href="{% url 'tours:tour_list' %}?destino={{ d.slug }}">{{ d.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h4>Información</h4>
+          <ul class="footer-links">
+            <li><a href="{% url 'tours:tour_list' %}">Todos los Tours</a></li>
+            <li><a href="{% url 'tours:home' %}#nuestra-historia">Nuestra historia</a></li>
+            <li><a href="/sitemap.xml">Sitemap SEO</a></li>
+            <li><a href="/admin/">Acceso Administrador</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© {% now "Y" %} {{ site_settings.site_name }}. Todos los derechos reservados.</span>
+        <span>Demo en Django con Panel Autoadministrable &amp; SEO Optimizado</span>
+      </div>
+    </div>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola%20Turismo%20San%20Sebasti%C3%A1n,%20necesito%20informaci%C3%B3n%20sobre%20sus%20tours%20desde%20Puerto%20Montt." target="_blank" rel="noopener">
+    ¿Necesitas ayuda? Hablemos!
+  </a>
+</body>
+</html>

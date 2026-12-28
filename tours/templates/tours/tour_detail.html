@@ -1,0 +1,111 @@
+{% extends 'tours/base.html' %}
+
+{% block title %}{{ tour.seo_title|default:tour.title }}{% endblock %}
+{% block meta_description %}{{ tour.seo_description|default:tour.short_description }}{% endblock %}
+{% block og_title %}{{ tour.title }} | {{ site_settings.site_name }}{% endblock %}
+{% block og_description %}{{ tour.short_description }}{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TouristTrip",
+  "name": "{{ tour.title|escapejs }}",
+  "description": "{{ tour.short_description|escapejs }}",
+  "offers": {
+    "@type": "Offer",
+    "price": "{{ tour.price_from }}",
+    "priceCurrency": "CLP"
+  }
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p style="font-size:13px; color:var(--text); margin-bottom:14px;">
+      <a href="{% url 'tours:home' %}">Inicio</a> /
+      <a href="{% url 'tours:tour_list' %}">Destinos</a> /
+      <strong>{{ tour.title }}</strong>
+    </p>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert-success">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="detail-grid">
+      <div>
+        <div style="border-radius:8px; overflow:hidden; margin-bottom:24px;">
+          <img src="{{ tour.get_image_url }}" alt="{{ tour.title }}" style="width:100%; max-height:440px; object-fit:cover;">
+        </div>
+
+        <h1 class="section-title" style="margin-bottom:8px;">{{ tour.title }}</h1>
+        <p style="color:var(--text); margin-bottom:20px;">
+          ⏱ <strong>Duración:</strong> {{ tour.duration }} &nbsp;|&nbsp;
+          📍 <strong>Salida:</strong> {{ tour.departure_point }}
+        </p>
+
+        <div class="card-box" style="margin-bottom:20px;">
+          <h2 style="margin-top:0; font-size:20px;">Descripción del Tour</h2>
+          <p style="color:var(--text); white-space:pre-line;">{{ tour.description }}</p>
+        </div>
+
+        {% if tour.itinerary %}
+        <div class="card-box" style="margin-bottom:20px;">
+          <h2 style="margin-top:0; font-size:20px;">Itinerario Referencial</h2>
+          <p style="color:var(--text); white-space:pre-line;">{{ tour.itinerary }}</p>
+        </div>
+        {% endif %}
+
+        <div class="story-grid" style="gap:20px;">
+          <div class="card-box">
+            <h3 style="margin-top:0; font-size:17px;">✅ Qué incluye</h3>
+            <ul style="padding-left:18px; color:var(--text); margin:0;">
+              {% for item in tour.includes_list %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="card-box">
+            <h3 style="margin-top:0; font-size:17px;">ℹ️ No incluye</h3>
+            <ul style="padding-left:18px; color:var(--text); margin:0;">
+              {% for item in tour.not_includes_list %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card-box">
+        <div style="border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
+          <small style="color:var(--text);">Tarifa por persona desde</small>
+          <div style="font-size:28px; font-weight:700; color:var(--dark);">{{ tour.formatted_price }} <small style="font-size:14px; font-weight:400;">CLP</small></div>
+        </div>
+
+        <h3 style="margin:0 0 14px; font-size:18px;">Solicitar Reserva</h3>
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="form-group">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <small style="color:#c53030;">{{ field.errors|striptags }}</small>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:15px;">Enviar Solicitud</button>
+        </form>
+
+        <a href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola,%20quiero%20reservar%20el%20tour%20{{ tour.title|urlencode }}" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:12px; padding:10px; border-radius:4px; background:#25d366; color:#fff; font-weight:600; font-size:14px;">
+          Consultar por WhatsApp
+        </a>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

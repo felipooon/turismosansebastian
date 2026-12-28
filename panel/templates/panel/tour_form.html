@@ -1,0 +1,24 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'panel:tours' %}" class="btn btn-outline">← Volver a Tours</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="form-field" {% if field.name in 'short_description,description,includes,not_includes,itinerary,seo_description' %}style="grid-column: span 2;"{% endif %}>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<small style="color:#c53030;">{{ field.errors|striptags }}</small>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary">Guardar Tour</button>
+  </form>
+</div>
+{% endblock %}

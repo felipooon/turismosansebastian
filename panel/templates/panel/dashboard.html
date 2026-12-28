@@ -1,0 +1,257 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block page_title %}Agenda y Reservas{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'panel:booking_create' %}" class="btn btn-primary">+ Nueva Reserva</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .view-tabs {
+    display: inline-flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 8px;
+    gap: 2px;
+    margin-bottom: 18px;
+  }
+  .view-tab {
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  .view-tab:hover { color: var(--dark); }
+  .view-tab.active {
+    background: #fff;
+    color: var(--dark);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  .cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); border-top:1px solid var(--border); border-left:1px solid var(--border); }
+  .cal-dow { background:#f8fafc; font-size:12px; font-weight:700; text-align:center; padding:10px 6px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); color:var(--text); }
+  .cal-cell { min-height:112px; padding:8px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); background:#fff; display:flex; flex-direction:column; gap:5px; }
+  .cal-cell.is-muted { background:#f8fafc; color:#94a3b8; }
+  .cal-cell.is-today { background:#eff6ff; }
+  .cal-day-num { font-size:12px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+  .cal-pill {
+    display:block; padding:4px 6px; border-radius:5px; font-size:11px; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .week-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:12px; }
+  .week-col { background:#fff; border:1px solid var(--border); border-radius:9px; padding:12px; min-height:240px; display:flex; flex-direction:column; gap:10px; }
+  .week-col.is-today { border-color:var(--primary); background:#f8fbff; }
+  .week-item { border:1px solid var(--border); border-radius:7px; padding:10px; background:#fff; font-size:12.5px; }
+  @media (max-width:1050px) { .week-grid { grid-template-columns:1fr; } .cal-grid { min-width:720px; } }
+</style>
+
+<div class="stats-grid">
+  <div class="stat-card"><small>Pendientes por contactar</small><strong style="color:#d97706;">{{ stats.pending }}</strong></div>
+  <div class="stat-card"><small>En seguimiento</small><strong style="color:#2563eb;">{{ stats.contacted }}</strong></div>
+  <div class="stat-card"><small>Confirmadas</small><strong style="color:#059669;">{{ stats.confirmed }}</strong></div>
+  <div class="stat-card"><small>Tours activos</small><strong>{{ stats.active_tours }}</strong></div>
+</div>
+
+<div class="view-tabs">
+  <a href="?vista=lista&estado={{ status_filter }}&tour={{ tour_filter }}" class="view-tab {% if view_mode == 'lista' %}active{% endif %}">Lista</a>
+  <a href="?vista=mensual&estado={{ status_filter }}&tour={{ tour_filter }}&mes={{ month_start|date:'Y-m' }}" class="view-tab {% if view_mode == 'mensual' %}active{% endif %}">Mensual</a>
+  <a href="?vista=semanal&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'semanal' %}active{% endif %}">Semanal</a>
+  <a href="?vista=diario&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'diario' %}active{% endif %}">Diario</a>
+</div>
+
+<div class="card">
+  <form method="get" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+    <input type="hidden" name="vista" value="{{ view_mode }}">
+    {% if view_mode == 'mensual' %}<input type="hidden" name="mes" value="{{ month_start|date:'Y-m' }}">{% endif %}
+    <div>
+      <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Estado</label>
+      <select name="estado" style="padding:8px 12px; border:1px solid #d5dce4; border-radius:7px; font-family:inherit;">
+        <option value="">Todos</option>
+        {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Tour</label>
+      <select name="tour" style="padding:8px 12px; border:1px solid #d5dce4; border-radius:7px; font-family:inherit;">
+        <option value="">Todos los tours</option>
+        {% for t in tours %}
+          <option value="{{ t.id }}" {% if tour_filter == t.id|stringformat:"s" %}selected{% endif %}>{{ t.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Fecha</label>
+      <input type="date" name="fecha" value="{{ date_filter|default:ref_date|date:'Y-m-d' }}" style="padding:7px 12px; border:1px solid #d5dce4; border-radius:7px; font-family:inherit;">
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    <a href="?vista={{ view_mode }}" class="btn btn-outline">Limpiar</a>
+  </form>
+</div>
+
+{% if view_mode == 'mensual' %}
+  <div class="card" style="overflow-x:auto;">
+    <div class="cal-header">
+      <a href="?vista=mensual&mes={{ prev_month }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">← Mes anterior</a>
+      <h2 style="margin:0; font-size:18px; text-transform:capitalize;">{{ month_start|date:"F Y" }}</h2>
+      <a href="?vista=mensual&mes={{ next_month }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">Mes siguiente →</a>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-dow">Lun</div><div class="cal-dow">Mar</div><div class="cal-dow">Mié</div>
+      <div class="cal-dow">Jue</div><div class="cal-dow">Vie</div><div class="cal-dow">Sáb</div><div class="cal-dow">Dom</div>
+      {% for week in month_weeks %}
+        {% for cell in week %}
+          <div class="cal-cell {% if not cell.in_month %}is-muted{% endif %} {% if cell.is_today %}is-today{% endif %}">
+            <div class="cal-day-num">
+              <a href="?vista=diario&fecha={{ cell.date|date:'Y-m-d' }}&estado={{ status_filter }}&tour={{ tour_filter }}">{{ cell.date.day }}</a>
+              {% if cell.bookings %}<span style="font-size:11px; color:var(--primary);">{{ cell.bookings|length }}</span>{% endif %}
+            </div>
+            {% for b in cell.bookings %}
+              <a href="?vista=diario&fecha={{ cell.date|date:'Y-m-d' }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="cal-pill badge-{{ b.status }}" title="{{ b.full_name }} — {{ b.tour.title|default:'Consulta' }}">
+                {{ b.tour.title|default:"Consulta"|truncatechars:16 }} ({{ b.adults|add:b.children }})
+              </a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+
+{% elif view_mode == 'semanal' %}
+  <div class="card">
+    <div class="cal-header">
+      <a href="?vista=semanal&fecha={{ prev_week }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">← Semana anterior</a>
+      <h2 style="margin:0; font-size:18px;">Semana del {{ week_days.0.date|date:"d/m/Y" }} al {{ week_days.6.date|date:"d/m/Y" }}</h2>
+      <a href="?vista=semanal&fecha={{ next_week }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">Semana siguiente →</a>
+    </div>
+    <div class="week-grid">
+      {% for day in week_days %}
+        <div class="week-col {% if day.is_today %}is-today{% endif %}">
+          <div style="border-bottom:1px solid var(--border); padding-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+            <a href="?vista=diario&fecha={{ day.date|date:'Y-m-d' }}&estado={{ status_filter }}&tour={{ tour_filter }}" style="font-weight:700; font-size:13px;">
+              {{ day.date|date:"D d/m" }}
+            </a>
+            {% if day.bookings %}<span class="badge badge-contacted">{{ day.bookings|length }}</span>{% endif %}
+          </div>
+          {% for b in day.bookings %}
+            <div class="week-item">
+              <div style="display:flex; justify-content:space-between; gap:4px; margin-bottom:4px;">
+                <span class="badge badge-{{ b.status }}" style="font-size:10px; padding:2px 7px;">{{ b.get_status_display }}</span>
+                <strong style="font-size:11px;">{{ b.adults|add:b.children }} pax</strong>
+              </div>
+              <div style="font-weight:600; margin-bottom:2px;">{{ b.tour.title|default:"Consulta" }}</div>
+              <div style="color:var(--text); margin-bottom:6px;">{{ b.full_name }}</div>
+              <a class="btn btn-wa" style="display:inline-block;" href="https://wa.me/{{ b.phone|cut:'+'|cut:' ' }}" target="_blank">WhatsApp</a>
+            </div>
+          {% empty %}
+            <p style="font-size:12px; color:#94a3b8; margin:8px 0;">Sin salidas</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+{% elif view_mode == 'diario' %}
+  <div class="card">
+    <div class="cal-header">
+      <a href="?vista=diario&fecha={{ prev_day }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">← Día anterior</a>
+      <h2 style="margin:0; font-size:18px;">Agenda del {{ ref_date|date:"l d \d\e F Y" }}</h2>
+      <a href="?vista=diario&fecha={{ next_day }}&estado={{ status_filter }}&tour={{ tour_filter }}" class="btn btn-outline">Día siguiente →</a>
+    </div>
+    {% if day_bookings %}
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Tour</th><th>Pasajero</th><th>Cupos</th><th>Notas</th><th>Estado</th><th>Acción rápida</th></tr></thead>
+          <tbody>
+            {% for b in day_bookings %}
+              <tr>
+                <td><strong>{{ b.tour.title|default:"Consulta general" }}</strong></td>
+                <td>
+                  <strong>{{ b.full_name }}</strong>
+                  <div style="font-size:12px; color:var(--text);">{{ b.email }}</div>
+                  <div style="margin-top:4px;"><a class="btn btn-wa" href="https://wa.me/{{ b.phone|cut:'+'|cut:' ' }}" target="_blank">WhatsApp {{ b.phone }}</a></div>
+                </td>
+                <td><strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}</td>
+                <td style="font-size:12.5px; color:var(--text);">{{ b.notes|default:"—" }}</td>
+                <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                <td>
+                  <form method="post" action="{% url 'panel:booking_status' b.id %}" style="display:flex; gap:6px; align-items:center;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <select name="status" style="padding:6px 8px; border:1px solid #d5dce4; border-radius:6px; font-size:12px; font-family:inherit;">
+                      {% for code, label in status_choices %}<option value="{{ code }}" {% if b.status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-outline" style="padding:6px 10px; font-size:12px;">Guardar</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="text-align:center; color:var(--text); padding:24px 0;">No hay reservas agendadas para este día.</p>
+    {% endif %}
+  </div>
+
+{% else %}
+  <div class="card" style="overflow-x:auto;">
+    {% if bookings %}
+      <table>
+        <thead>
+          <tr><th>Fecha Salida</th><th>Tour</th><th>Pasajero</th><th>Cupos</th><th>Estado</th><th>Acción rápida</th></tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>
+                {% if b.travel_date %}<strong>{{ b.travel_date|date:"d/m/Y" }}</strong>{% else %}<span style="color:var(--text);">Por definir</span>{% endif %}
+                <div style="font-size:11px; color:var(--text);">Recibida {{ b.created_at|date:"d/m H:i" }}</div>
+              </td>
+              <td>
+                <strong>{{ b.tour.title|default:"Consulta general" }}</strong>
+                {% if b.notes %}<div style="font-size:12px; color:var(--text); max-width:240px;">{{ b.notes|truncatechars:70 }}</div>{% endif %}
+              </td>
+              <td>
+                <strong>{{ b.full_name }}</strong>
+                <div style="font-size:12px; color:var(--text);">{{ b.email }}</div>
+                <div style="margin-top:4px;"><a class="btn btn-wa" href="https://wa.me/{{ b.phone|cut:'+'|cut:' ' }}" target="_blank">WhatsApp {{ b.phone }}</a></div>
+              </td>
+              <td><strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}</td>
+              <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+              <td>
+                <form method="post" action="{% url 'panel:booking_status' b.id %}" style="display:flex; gap:6px; align-items:center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <select name="status" style="padding:6px 8px; border:1px solid #d5dce4; border-radius:6px; font-size:12px; font-family:inherit;">
+                    {% for code, label in status_choices %}<option value="{{ code }}" {% if b.status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-outline" style="padding:6px 10px; font-size:12px;">Guardar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="text-align:center; color:var(--text); padding:24px 0;">
+        No hay reservas en la agenda con estos filtros. Puedes agregar una manualmente con <strong>+ Nueva Reserva</strong>.
+      </p>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if view_mode != 'lista' and unscheduled_bookings %}
+  <div class="card">
+    <h3 style="margin-top:0; font-size:16px;">Reservas sin fecha asignada ({{ unscheduled_bookings|length }})</h3>
+    <p style="font-size:13px; color:var(--text); margin-bottom:10px;">
+      {% for b in unscheduled_bookings %}
+        <span class="badge badge-{{ b.status }}" style="margin-right:6px; margin-bottom:6px;">{{ b.full_name }} — {{ b.tour.title|default:"Consulta" }}</span>
+      {% endfor %}
+    </p>
+  </div>
+{% endif %}
+{% endblock %}
