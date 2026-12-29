@@ -11,13 +11,37 @@
     {% csrf_token %}
     <div class="form-grid">
       {% for field in form %}
-        <div class="form-field" {% if field.name in 'short_description,description,includes,not_includes,itinerary,seo_description' %}style="grid-column: span 2;"{% endif %}>
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<small style="color:#c53030;">{{ field.errors|striptags }}</small>{% endif %}
-        </div>
+        {% if '_en' not in field.name %}
+          <div class="form-field" {% if field.name in 'short_description,description,includes,not_includes,itinerary' %}style="grid-column: span 2;"{% endif %}>
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small style="color:var(--muted); display:block; margin-top:4px;">{{ field.help_text }}</small>{% endif %}
+            {% if field.errors %}<small style="color:#c53030;">{{ field.errors|striptags }}</small>{% endif %}
+          </div>
+        {% endif %}
       {% endfor %}
     </div>
+
+    <details style="margin:12px 0 20px; border:1px solid var(--border); border-radius:8px; padding:12px 16px; background:#f8fafc;">
+      <summary style="cursor:pointer; font-size:13.5px; font-weight:600; color:var(--dark);">
+        Traducción al inglés (opcional — se genera automáticamente con Gemini)
+      </summary>
+      <p style="font-size:12.5px; color:var(--muted); margin:8px 0 14px;">
+        Deja estos campos vacíos para que se traduzcan solos al guardar (requiere <code>GEMINI_API_KEY</code>). Si editas alguno manualmente, no se sobreescribirá.
+      </p>
+      <div class="form-grid">
+        {% for field in form %}
+          {% if '_en' in field.name %}
+            <div class="form-field" {% if field.name in 'short_description_en,description_en,includes_en,not_includes_en,itinerary_en' %}style="grid-column: span 2;"{% endif %}>
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<small style="color:#c53030;">{{ field.errors|striptags }}</small>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </details>
+
     <button type="submit" class="btn btn-primary">Guardar Tour</button>
   </form>
 </div>

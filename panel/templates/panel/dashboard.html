@@ -7,13 +7,24 @@
 
 {% block content %}
 <style>
+  .view-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .view-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
   .view-tabs {
     display: inline-flex;
     background: #e2e8f0;
     padding: 3px;
     border-radius: 8px;
     gap: 2px;
-    margin-bottom: 18px;
   }
   .view-tab {
     padding: 7px 14px;
@@ -54,11 +65,14 @@
   <div class="stat-card"><small>Tours activos</small><strong>{{ stats.active_tours }}</strong></div>
 </div>
 
-<div class="view-tabs">
-  <a href="?vista=lista&estado={{ status_filter }}&tour={{ tour_filter }}" class="view-tab {% if view_mode == 'lista' %}active{% endif %}">Lista</a>
-  <a href="?vista=mensual&estado={{ status_filter }}&tour={{ tour_filter }}&mes={{ month_start|date:'Y-m' }}" class="view-tab {% if view_mode == 'mensual' %}active{% endif %}">Mensual</a>
-  <a href="?vista=semanal&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'semanal' %}active{% endif %}">Semanal</a>
-  <a href="?vista=diario&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'diario' %}active{% endif %}">Diario</a>
+<div class="view-bar">
+  <span class="view-label">Elegir vista:</span>
+  <div class="view-tabs">
+    <a href="?vista=lista&estado={{ status_filter }}&tour={{ tour_filter }}" class="view-tab {% if view_mode == 'lista' %}active{% endif %}">Lista</a>
+    <a href="?vista=mensual&estado={{ status_filter }}&tour={{ tour_filter }}&mes={{ month_start|date:'Y-m' }}" class="view-tab {% if view_mode == 'mensual' %}active{% endif %}">Mensual</a>
+    <a href="?vista=semanal&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'semanal' %}active{% endif %}">Semanal</a>
+    <a href="?vista=diario&estado={{ status_filter }}&tour={{ tour_filter }}&fecha={{ ref_date|date:'Y-m-d' }}" class="view-tab {% if view_mode == 'diario' %}active{% endif %}">Diario</a>
+  </div>
 </div>
 
 <div class="card">
@@ -174,7 +188,18 @@
                   <div style="font-size:12px; color:var(--text);">{{ b.email }}</div>
                   <div style="margin-top:4px;"><a class="btn btn-wa" href="https://wa.me/{{ b.phone|cut:'+'|cut:' ' }}" target="_blank">WhatsApp {{ b.phone }}</a></div>
                 </td>
-                <td><strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}</td>
+                <td><strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}
+                  {% if b.total_amount %}
+                    <div style="font-size:12.5px; font-weight:700; margin-top:3px;">{{ b.formatted_total }} CLP</div>
+                    <div style="margin-top:3px;">
+                      {% if b.payment_status == 'paid' %}
+                        <span class="badge badge-confirmed" style="font-size:10.5px; padding:2px 7px;">Pagada</span>
+                      {% else %}
+                        <span class="badge badge-pending" style="font-size:10.5px; padding:2px 7px;">Pago pendiente</span>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </td>
                 <td style="font-size:12.5px; color:var(--text);">{{ b.notes|default:"—" }}</td>
                 <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
                 <td>
@@ -186,6 +211,13 @@
                     </select>
                     <button type="submit" class="btn btn-outline" style="padding:6px 10px; font-size:12px;">Guardar</button>
                   </form>
+                  {% if b.payment_status != 'paid' %}
+                    <form method="post" action="{% url 'panel:booking_confirm_payment' b.id %}" style="margin-top:6px;">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="btn btn-primary" style="padding:5px 10px; font-size:12px; width:100%;">Confirmar pago</button>
+                    </form>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}
@@ -202,7 +234,7 @@
     {% if bookings %}
       <table>
         <thead>
-          <tr><th>Fecha Salida</th><th>Tour</th><th>Pasajero</th><th>Cupos</th><th>Estado</th><th>Acción rápida</th></tr>
+          <tr><th>Fecha Salida</th><th>Tour</th><th>Pasajero</th><th>Cupos / Total</th><th>Estado</th><th>Acción rápida</th></tr>
         </thead>
         <tbody>
           {% for b in bookings %}
@@ -213,6 +245,13 @@
               </td>
               <td>
                 <strong>{{ b.tour.title|default:"Consulta general" }}</strong>
+                {% if b.booking_code %}
+                  <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+                    {{ b.booking_code }} ·
+                    <a href="{% url 'panel:email_preview_customer' b.booking_code %}" target="_blank" style="color:var(--primary); font-weight:600;">Tarjeta</a> ·
+                    <a href="{% url 'panel:email_preview_agency' b.booking_code %}" target="_blank" style="color:var(--primary); font-weight:600;">Aviso</a>
+                  </div>
+                {% endif %}
                 {% if b.notes %}<div style="font-size:12px; color:var(--text); max-width:240px;">{{ b.notes|truncatechars:70 }}</div>{% endif %}
               </td>
               <td>
@@ -220,7 +259,19 @@
                 <div style="font-size:12px; color:var(--text);">{{ b.email }}</div>
                 <div style="margin-top:4px;"><a class="btn btn-wa" href="https://wa.me/{{ b.phone|cut:'+'|cut:' ' }}" target="_blank">WhatsApp {{ b.phone }}</a></div>
               </td>
-              <td><strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}</td>
+              <td>
+                <strong>{{ b.adults }}</strong> ad.{% if b.children %} + <strong>{{ b.children }}</strong> ni.{% endif %}
+                {% if b.total_amount %}
+                  <div style="font-size:12.5px; font-weight:700; margin-top:3px;">{{ b.formatted_total }} CLP</div>
+                  <div style="margin-top:3px;">
+                    {% if b.payment_status == 'paid' %}
+                      <span class="badge badge-confirmed" style="font-size:10.5px; padding:2px 7px;">Pagada</span>
+                    {% else %}
+                      <span class="badge badge-pending" style="font-size:10.5px; padding:2px 7px;">Pago pendiente</span>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </td>
               <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
               <td>
                 <form method="post" action="{% url 'panel:booking_status' b.id %}" style="display:flex; gap:6px; align-items:center;">
@@ -231,6 +282,13 @@
                   </select>
                   <button type="submit" class="btn btn-outline" style="padding:6px 10px; font-size:12px;">Guardar</button>
                 </form>
+                {% if b.payment_status != 'paid' %}
+                  <form method="post" action="{% url 'panel:booking_confirm_payment' b.id %}" style="margin-top:6px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-primary" style="padding:5px 10px; font-size:12px; width:100%;">Confirmar pago</button>
+                  </form>
+                {% endif %}
               </td>
             </tr>
           {% endfor %}

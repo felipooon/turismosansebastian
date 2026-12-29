@@ -1,0 +1,62 @@
+{% extends 'tours/base.html' %}
+{% load tour_i18n %}
+
+{% block title %}{% if booking.payment_status == 'paid' %}{{ t.confirm_paid_title }}{% else %}{{ t.confirm_pending_title }}{% endif %} | {{ site_settings.site_name }}{% endblock %}
+
+{% block content %}
+<section class="section section-gray" style="padding:56px 0;">
+  <div class="container" style="max-width:720px;">
+    <div class="card-box" style="text-align:center; padding:36px 28px;">
+      {% if booking.payment_status == 'paid' %}
+        <div class="confirm-icon is-paid">✓</div>
+        <h1 class="section-title" style="margin-bottom:8px;">{{ t.confirm_paid_title }}</h1>
+        <p style="color:var(--text); margin:0 0 24px;">{{ t.confirm_paid_desc }}</p>
+      {% else %}
+        <div class="confirm-icon is-pending">!</div>
+        <h1 class="section-title" style="margin-bottom:8px;">{{ t.confirm_pending_title }}</h1>
+        <p style="color:var(--text); margin:0 0 24px;">{{ t.confirm_pending_desc }}</p>
+      {% endif %}
+
+      <div class="summary-rows" style="text-align:left; border-top:1px solid var(--border); padding-top:16px; margin-bottom:20px;">
+        <div class="summary-row"><span>{{ t.checkout_code_label }}</span><strong>{{ booking.booking_code }}</strong></div>
+        {% if booking.tour %}
+          <div class="summary-row"><span>Tour</span><strong>{% tour_field booking.tour 'title' lang %}</strong></div>
+        {% endif %}
+        <div class="summary-row"><span>{{ t.checkout_traveler_label }}</span><strong>{{ booking.full_name }}</strong></div>
+        <div class="summary-row"><span>{{ t.checkout_date_label }}</span><strong>{% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}{{ t.checkout_date_tbd }}{% endif %}</strong></div>
+        <div class="summary-row">
+          <span>{{ booking.adults }} × {{ t.adult_fare_label }}</span>
+          <strong>{{ booking.formatted_adult_subtotal }}</strong>
+        </div>
+        {% if booking.children %}
+          <div class="summary-row">
+            <span>{{ booking.children }} × {{ t.child_fare_label }}</span>
+            <strong>{{ booking.formatted_child_subtotal }}</strong>
+          </div>
+        {% endif %}
+        <div class="summary-row">
+          <span>{{ t.confirm_status_label }}</span>
+          <strong>{% if booking.payment_status == 'paid' %}{{ t.confirm_status_paid }}{% else %}{{ t.confirm_status_unpaid }}{% endif %}</strong>
+        </div>
+        {% if booking.payment_ref %}
+          <div class="summary-row"><span>{{ t.confirm_ref_label }}</span><strong>{{ booking.payment_ref }}</strong></div>
+        {% endif %}
+      </div>
+
+      <div class="summary-total" style="margin-bottom:24px;">
+        <span>Total</span>
+        <strong>{{ booking.formatted_total }} <small>CLP</small></strong>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center;">
+        <a href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola,%20mi%20reserva%20es%20{{ booking.booking_code }}%20({{ booking.formatted_total|urlencode }}%20CLP)." target="_blank" rel="noopener" class="btn-primary" style="background:var(--whatsapp); padding:12px 20px;">
+          {{ t.confirm_wa_btn }}
+        </a>
+        <a href="{% url 'tours:tour_list' %}" class="btn-primary" style="background:var(--dark); padding:12px 20px;">
+          {{ t.confirm_back_tours }}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

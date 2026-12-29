@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="{% if is_en %}en{% else %}es-CL{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if is_en %}Boarding Pass{% else %}Tarjeta de Embarque{% endif %} {{ booking.booking_code }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#eef2f7; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eef2f7; padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <!-- Main Boarding Pass Card -->
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:14px; overflow:hidden; box-shadow:0 12px 32px rgba(15,23,42,0.12);">
+
+          <!-- Top Header Band -->
+          <tr>
+            <td style="background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); background-color:#0f172a; padding:26px 28px; color:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="middle">
+                    <div style="font-size:11px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; color:#93c5fd; margin-bottom:4px;">
+                      {% if is_en %}BOARDING PASS{% else %}TARJETA DE EMBARQUE{% endif %}
+                    </div>
+                    <div style="font-size:21px; font-weight:700; line-height:1.2; color:#ffffff;">
+                      {{ site_settings.site_name }}
+                    </div>
+                  </td>
+                  <td align="right" valign="middle">
+                    <div style="display:inline-block; background-color:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3); border-radius:8px; padding:8px 14px; text-align:right;">
+                      <div style="font-size:10px; letter-spacing:1px; text-transform:uppercase; color:#bfdbfe;">
+                        {% if is_en %}BOOKING CODE{% else %}CÓDIGO{% endif %}
+                      </div>
+                      <div style="font-size:17px; font-weight:700; letter-spacing:0.6px; color:#ffffff;">
+                        {{ booking.booking_code }}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Status Strip -->
+          <tr>
+            {% if booking.payment_status == 'paid' %}
+              <td style="background-color:#ecfdf5; border-bottom:1px solid #a7f3d0; padding:12px 28px;">
+                <span style="font-size:13px; font-weight:700; color:#047857;">
+                  ✓ {% if is_en %}CONFIRMED &amp; PAID{% else %}RESERVA CONFIRMADA Y PAGADA{% endif %}
+                </span>
+                {% if booking.payment_ref %}
+                  <span style="font-size:12px; color:#065f46; float:right;">
+                    Ref: {{ booking.payment_ref }}
+                  </span>
+                {% endif %}
+              </td>
+            {% else %}
+              <td style="background-color:#fffbeb; border-bottom:1px solid #fde68a; padding:12px 28px;">
+                <span style="font-size:13px; font-weight:700; color:#b45309;">
+                  ! {% if is_en %}PENDING BANK TRANSFER{% else %}PENDIENTE DE TRANSFERENCIA{% endif %}
+                </span>
+              </td>
+            {% endif %}
+          </tr>
+
+          <!-- Tour Route / Title -->
+          <tr>
+            <td style="padding:26px 28px 18px;">
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#64748b; margin-bottom:4px;">
+                {% if is_en %}EXCURSION / TOUR{% else %}EXCURSIÓN / TOUR{% endif %}
+              </div>
+              <div style="font-size:24px; font-weight:700; color:#0f172a; line-height:1.25; margin-bottom:6px;">
+                {{ tour_title }}
+              </div>
+              {% if tour_duration %}
+                <div style="font-size:13.5px; color:#475569;">
+                  {% if is_en %}Duration{% else %}Duración{% endif %}: <strong>{{ tour_duration }}</strong>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+
+          <!-- Boarding Details Grid -->
+          <tr>
+            <td style="padding:0 28px 22px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+                <tr>
+                  <td width="50%" style="padding:14px 16px; border-right:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0;">
+                    <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748b; font-weight:600; margin-bottom:3px;">
+                      {% if is_en %}PASSENGER{% else %}PASAJERO{% endif %}
+                    </div>
+                    <div style="font-size:14.5px; font-weight:700; color:#0f172a;">{{ booking.full_name }}</div>
+                  </td>
+                  <td width="50%" style="padding:14px 16px; border-bottom:1px solid #e2e8f0;">
+                    <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748b; font-weight:600; margin-bottom:3px;">
+                      {% if is_en %}DEPARTURE DATE{% else %}FECHA DE SALIDA{% endif %}
+                    </div>
+                    <div style="font-size:14.5px; font-weight:700; color:#0f172a;">
+                      {% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}{% if is_en %}To be confirmed{% else %}Por confirmar{% endif %}{% endif %}
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td width="50%" style="padding:14px 16px; border-right:1px solid #e2e8f0;">
+                    <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748b; font-weight:600; margin-bottom:3px;">
+                      {% if is_en %}MEETING / DEPARTURE POINT{% else %}PUNTO DE SALIDA{% endif %}
+                    </div>
+                    <div style="font-size:13.5px; font-weight:600; color:#0f172a;">{{ departure_point }}</div>
+                  </td>
+                  <td width="50%" style="padding:14px 16px;">
+                    <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748b; font-weight:600; margin-bottom:3px;">
+                      {% if is_en %}GUESTS{% else %}PASAJEROS{% endif %}
+                    </div>
+                    <div style="font-size:14px; font-weight:700; color:#0f172a;">
+                      {{ booking.adults }} {% if is_en %}adult(s){% else %}adulto(s){% endif %}{% if booking.children %} + {{ booking.children }} {% if is_en %}child(ren){% else %}niño(s){% endif %}{% endif %}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Dashed Tear Line -->
+          <tr>
+            <td style="padding:0 20px;">
+              <div style="border-top:2px dashed #cbd5e1; font-size:0; line-height:0;">&nbsp;</div>
+            </td>
+          </tr>
+
+          <!-- Fare Breakdown Stub -->
+          <tr>
+            <td style="padding:20px 28px 24px;">
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#64748b; margin-bottom:10px;">
+                {% if is_en %}PAYMENT SUMMARY{% else %}DETALLE DE TU COMPRA{% endif %}
+              </div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px; color:#334155;">
+                <tr>
+                  <td style="padding:5px 0;">
+                    {{ booking.adults }} × {% if is_en %}Adult{% else %}Adulto{% endif %} ({{ booking.formatted_unit_adult }})
+                  </td>
+                  <td align="right" style="padding:5px 0; font-weight:600; color:#0f172a;">
+                    {{ booking.formatted_adult_subtotal }}
+                  </td>
+                </tr>
+                {% if booking.children %}
+                  <tr>
+                    <td style="padding:5px 0;">
+                      {{ booking.children }} × {% if is_en %}Child{% else %}Niño{% endif %} ({% if booking.unit_child_price %}{{ booking.formatted_unit_child }}{% else %}{% if is_en %}Free{% else %}Gratis{% endif %}{% endif %})
+                    </td>
+                    <td align="right" style="padding:5px 0; font-weight:600; color:#0f172a;">
+                      {{ booking.formatted_child_subtotal }}
+                    </td>
+                  </tr>
+                {% endif %}
+                <tr>
+                  <td style="padding:12px 0 0; border-top:1px solid #e2e8f0; font-size:15px; font-weight:700; color:#0f172a;">
+                    Total
+                  </td>
+                  <td align="right" style="padding:12px 0 0; border-top:1px solid #e2e8f0; font-size:20px; font-weight:700; color:#1d4ed8;">
+                    {{ booking.formatted_total }} <span style="font-size:12px; font-weight:500; color:#64748b;">CLP</span>
+                  </td>
+                </tr>
+              </table>
+
+              {% if booking.notes %}
+                <div style="margin-top:16px; padding:10px 14px; background-color:#f8fafc; border-left:3px solid #3b82f6; font-size:13px; color:#475569;">
+                  <strong>{% if is_en %}Your notes{% else %}Tus comentarios{% endif %}:</strong> {{ booking.notes }}
+                </div>
+              {% endif %}
+
+              <!-- CTA Button -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:22px;">
+                <tr>
+                  <td align="center">
+                    <a href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola,%20mi%20reserva%20es%20{{ booking.booking_code }}%20({{ tour_title|urlencode }})." style="display:inline-block; background-color:#16a34a; color:#ffffff; text-decoration:none; font-size:14px; font-weight:600; padding:12px 24px; border-radius:8px;">
+                      {% if is_en %}Contact us on WhatsApp{% else %}Contactar por WhatsApp{% endif %}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:18px 28px; text-align:center; font-size:12px; color:#64748b; line-height:1.5;">
+              <strong style="color:#0f172a;">{{ site_settings.site_name }}</strong><br>
+              {{ site_settings.address }}, Puerto Montt, Región de Los Lagos, Chile<br>
+              Tel: {{ site_settings.phone }} · {{ site_settings.email }}
+              {% if site_settings.instagram_url %}
+                <br><a href="{{ site_settings.instagram_url }}" style="color:#1d4ed8; text-decoration:none;">Instagram</a>
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

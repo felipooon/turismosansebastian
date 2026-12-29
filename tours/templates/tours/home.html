@@ -1,47 +1,83 @@
 {% extends 'tours/base.html' %}
+{% load tour_i18n %}
 
 {% block header_class %}is-home{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {% if featured_tours %}{
+      "@type": "ItemList",
+      "name": "Tours destacados desde Puerto Montt",
+      "itemListElement": [
+        {% for tour in featured_tours %}{
+          "@type": "ListItem",
+          "position": {{ forloop.counter }},
+          "url": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}",
+          "name": "{{ tour.title|escapejs }}"
+        }{% if not forloop.last %},{% endif %}{% endfor %}
+      ]
+    },{% endif %}
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {% for faq in faqs %}{
+          "@type": "Question",
+          "name": "{{ faq.question|escapejs }}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{ faq.answer|escapejs }}"
+          }
+        }{% if not forloop.last %},{% endif %}{% endfor %}
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <section class="hero" style="background-image: url('{{ site_settings.hero_image_url }}');">
   <div class="container hero-content">
     <h1>{{ site_settings.site_name }}</h1>
-    <p class="hero-sub">Viajes y excursiones en Puerto Montt y la Región de Los Lagos</p>
+    <p class="hero-sub">{{ t.hero_sub }}</p>
 
     <div class="dest-pills">
       {% for d in destinations %}
-        <a class="dest-pill" href="{% url 'tours:tour_list' %}?destino={{ d.slug }}">{{ d.name }}</a>
+        <a class="dest-pill" href="{{ d.get_absolute_url }}">{% dest_name d lang %}</a>
       {% endfor %}
     </div>
 
     <form class="search-box" action="{% url 'tours:tour_list' %}" method="get">
       <div class="search-field">
-        <label for="destino">Destino</label>
+        <label for="destino">{{ t.search_destination }}</label>
         <select id="destino" name="destino">
-          <option value="">Todos los destinos</option>
+          <option value="">{{ t.search_all_destinations }}</option>
           {% for d in destinations %}
-            <option value="{{ d.slug }}">{{ d.name }}</option>
+            <option value="{{ d.slug }}">{% dest_name d lang %}</option>
           {% endfor %}
         </select>
       </div>
       <div class="search-field">
-        <label for="fecha">¿Cuándo?</label>
+        <label for="fecha">{{ t.search_when }}</label>
         <input id="fecha" name="fecha" type="date">
       </div>
       <div class="search-field">
-        <label>Personas</label>
+        <label>{{ t.search_people }}</label>
         <div class="search-people">
           <div>
-            <span>Adultos</span>
+            <span>{{ t.search_adults }}</span>
             <input type="number" name="adultos" value="1" min="1" max="30">
           </div>
           <div>
-            <span>Niños</span>
+            <span>{{ t.search_children }}</span>
             <input type="number" name="ninos" value="0" min="0" max="30">
           </div>
         </div>
       </div>
-      <button type="submit" class="search-submit">Buscar</button>
+      <button type="submit" class="search-submit">{{ t.search_button }}</button>
     </form>
   </div>
 </section>
@@ -50,31 +86,31 @@
   <div class="container">
     <div class="section-header">
       <div>
-        <h2 class="section-title">Nuestros Tours desde Puerto Montt</h2>
-        <p class="section-subtitle">Explora los principales atractivos del sur de Chile junto a guías locales</p>
+        <h2 class="section-title">{{ t.tours_title }}</h2>
+        <p class="section-subtitle">{{ t.tours_subtitle }}</p>
       </div>
-      <a href="{% url 'tours:tour_list' %}" class="link-more">Ver todos los destinos →</a>
+      <a href="{% url 'tours:tour_list' %}" class="link-more">{{ t.view_all_destinations }}</a>
     </div>
 
     <div class="tour-grid">
       {% for tour in featured_tours %}
         <article class="tour-card">
           <a href="{{ tour.get_absolute_url }}" class="tour-thumb">
-            <img src="{{ tour.get_image_url }}" alt="{{ tour.title }}" loading="lazy">
+            <img src="{{ tour.get_image_url }}" alt="{% tour_field tour 'title' lang %}" loading="lazy">
             {% if tour.destination %}
-              <span class="tour-badge">{{ tour.destination.name }}</span>
+              <span class="tour-badge">{% dest_name tour.destination lang %}</span>
             {% endif %}
           </a>
           <div class="tour-body">
-            <div class="tour-meta">⏱ {{ tour.duration }}</div>
-            <h3 class="tour-title"><a href="{{ tour.get_absolute_url }}">{{ tour.title }}</a></h3>
-            <p class="tour-desc">{{ tour.short_description|truncatechars:105 }}</p>
+            <div class="tour-meta">⏱ {% tour_field tour 'duration' lang %}</div>
+            <h3 class="tour-title"><a href="{{ tour.get_absolute_url }}">{% tour_field tour 'title' lang %}</a></h3>
+            <p class="tour-desc">{% tour_field tour 'short_description' lang as t_short %}{{ t_short|truncatechars:105 }}</p>
             <div class="tour-footer">
               <div class="tour-price">
-                <small>Desde</small>
+                <small>{{ t.from_label }}</small>
                 <strong>{{ tour.formatted_price }}</strong>
               </div>
-              <a href="{{ tour.get_absolute_url }}" class="btn-primary">Ver tour</a>
+              <a href="{{ tour.get_absolute_url }}" class="btn-primary">{{ t.view_tour }}</a>
             </div>
           </div>
         </article>
@@ -86,15 +122,33 @@
 <section id="nuestra-historia" class="section section-gray">
   <div class="container story-grid">
     <div class="story-image">
-      <img src="{{ site_settings.about_image_url }}" alt="Equipo Turismo San Sebastián Puerto Montt" loading="lazy">
+      <img src="{{ site_settings.about_image_url }}" alt="{{ site_settings.site_name }} Puerto Montt" loading="lazy">
     </div>
     <div class="story-text">
-      <h2>Nuestra historia</h2>
-      <p>Somos una agencia de turismo con {{ site_settings.years_experience }} años de experiencia y queremos que conozcas cada rincón del Sur.</p>
-      <p>Debes venir preparado para cualquier condición de tiempo, lluvia, sol, viento, porque así es nuestra tierra.</p>
-      <p>Nuestro equipo está conformado por personas del Sur y que permite tener una visión más concreta de esta parte del mundo.</p>
-      <p>Bienvenidos y a disfrutar de todos nuestros tours a partir de ahora.</p>
-      <p class="story-highlight">¡Viajemos juntos el Sur de Chile!</p>
+      <h2>{{ t.story_title }}</h2>
+      <p>{{ t.story_p1 }}</p>
+      <p>{{ t.story_p2 }}</p>
+      <p>{{ t.story_p3 }}</p>
+      <p>{{ t.story_p4 }}</p>
+      <p class="story-highlight">{{ t.story_highlight }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="preguntas-frecuentes">
+  <div class="container faq-layout">
+    <div class="faq-intro">
+      <h2 class="section-title">{{ t.faq_title }}</h2>
+      <p class="section-subtitle">{{ t.faq_subtitle }}</p>
+      <a class="link-more faq-cta" href="https://wa.me/{{ site_settings.whatsapp_number }}?text={{ t.wa_default_msg|urlencode }}" target="_blank" rel="noopener">{{ t.faq_cta }}</a>
+    </div>
+    <div class="faq-list">
+      {% for faq in faqs %}
+        <details class="faq-item"{% if forloop.first %} open{% endif %}>
+          <summary>{{ faq.question }}</summary>
+          <p>{{ faq.answer }}</p>
+        </details>
+      {% endfor %}
     </div>
   </div>
 </section>
@@ -102,7 +156,7 @@
 <section class="exp-banner" style="background-image: url('{{ site_settings.about_bg_url }}');">
   <div class="container">
     <div class="years">{{ site_settings.years_experience }}+</div>
-    <p>Años de experiencia recorriendo los hermosos lugares que tiene nuestra región</p>
+    <p>{{ t.exp_text }}</p>
   </div>
 </section>
 {% endblock %}

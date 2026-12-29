@@ -4,10 +4,11 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic import RedirectView
-from tours.sitemaps import StaticViewSitemap, TourSitemap
+from tours.sitemaps import DestinationSitemap, StaticViewSitemap, TourSitemap
 
 sitemaps = {
     'static': StaticViewSitemap,
+    'destinations': DestinationSitemap,
     'tours': TourSitemap,
 }
 

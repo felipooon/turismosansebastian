@@ -8,7 +8,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from tours.emails import build_email_context, send_booking_emails
 from tours.models import BookingInquiry, Destination, SiteSettings, Tour
+from tours.translator import auto_translate_destination, auto_translate_tour
 from .forms import PanelBookingForm, PanelDestinationForm, PanelSiteSettingsForm, PanelTourForm
 
 
@@ -180,6 +182,27 @@ def booking_status_update(request, pk):
 
 
 @staff_required
+def booking_confirm_payment(request, pk):
+    booking = get_object_or_404(BookingInquiry, pk=pk)
+    if request.method == 'POST':
+        booking.payment_status = 'paid'
+        booking.status = 'confirmed'
+        if booking.payment_method == 'pending':
+            booking.payment_method = 'transfer'
+        if not booking.payment_ref:
+            code = booking.booking_code or f'TSS-{booking.pk:04d}'
+            booking.payment_ref = f'TRANSF-{code}'
+        booking.paid_at = timezone.now()
+        booking.save(update_fields=['payment_status', 'status', 'payment_method', 'payment_ref', 'paid_at'])
+        send_booking_emails(booking, request=request, lang='es')
+        messages.success(
+            request,
+            f'Pago confirmado para {booking.full_name} ({booking.booking_code}). Reserva confirmada y tarjeta de embarque enviada.',
+        )
+    return redirect(request.POST.get('next') or 'panel:dashboard')
+
+
+@staff_required
 def booking_create(request):
     if request.method == 'POST':
         form = PanelBookingForm(request.POST)
@@ -203,8 +226,12 @@ def tour_create_panel(request):
     if request.method == 'POST':
         form = PanelTourForm(request.POST, request.FILES)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Tour creado correctamente.')
+            tour = form.save()
+            translated = auto_translate_tour(tour)
+            msg = 'Tour creado correctamente.'
+            if translated:
+                msg += ' Traducción al inglés generada automáticamente con Gemini.'
+            messages.success(request, msg)
             return redirect('panel:tours')
     else:
         form = PanelTourForm()
@@ -217,8 +244,12 @@ def tour_edit_panel(request, pk):
     if request.method == 'POST':
         form = PanelTourForm(request.POST, request.FILES, instance=tour)
         if form.is_valid():
-            form.save()
-            messages.success(request, f'Tour "{tour.title}" actualizado.')
+            tour = form.save()
+            translated = auto_translate_tour(tour)
+            msg = f'Tour "{tour.title}" actualizado.'
+            if translated:
+                msg += ' Campos vacíos en inglés traducidos con Gemini.'
+            messages.success(request, msg)
             return redirect('panel:tours')
     else:
         form = PanelTourForm(instance=tour)
@@ -241,13 +272,28 @@ def destinations_panel(request):
     if request.method == 'POST':
         form = PanelDestinationForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Destino guardado.')
+            dest = form.save()
+            translated = auto_translate_destination(dest)
+            msg = 'Destino guardado.'
+            if translated:
+                msg += ' Traducción al inglés generada automáticamente con Gemini.'
+            messages.success(request, msg)
             return redirect('panel:destinations')
     else:
         form = PanelDestinationForm()
     destinations = Destination.objects.all()
     return render(request, 'panel/destinations.html', {'destinations': destinations, 'form': form})
+
+
+@staff_required
+def destination_toggle_panel(request, pk):
+    destination = get_object_or_404(Destination, pk=pk)
+    if request.method == 'POST':
+        destination.is_active = not destination.is_active
+        destination.save(update_fields=['is_active'])
+        estado = 'activado' if destination.is_active else 'ocultado'
+        messages.success(request, f'Destino "{destination.name}" {estado}.')
+    return redirect('panel:destinations')
 
 
 @staff_required
@@ -262,3 +308,18 @@ def settings_panel(request):
     else:
         form = PanelSiteSettingsForm(instance=settings_obj)
     return render(request, 'panel/settings.html', {'form': form})
+
+
+@staff_required
+def email_preview_customer(request, booking_code):
+    booking = get_object_or_404(BookingInquiry.objects.select_related('tour'), booking_code=booking_code)
+    lang = 'en' if request.GET.get('lang') == 'en' else 'es'
+    ctx = build_email_context(booking, request=request, lang=lang)
+    return render(request, 'emails/boarding_pass.html', ctx)
+
+
+@staff_required
+def email_preview_agency(request, booking_code):
+    booking = get_object_or_404(BookingInquiry.objects.select_related('tour'), booking_code=booking_code)
+    ctx = build_email_context(booking, request=request, lang='es')
+    return render(request, 'emails/agency_notification.html', ctx)

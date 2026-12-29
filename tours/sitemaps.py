@@ -1,6 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
-from .models import Tour
+from .models import Destination, Tour
 
 
 class StaticViewSitemap(Sitemap):
@@ -12,6 +12,14 @@ class StaticViewSitemap(Sitemap):
 
     def location(self, item):
         return reverse(item)
+
+
+class DestinationSitemap(Sitemap):
+    changefreq = 'weekly'
+    priority = 0.85
+
+    def items(self):
+        return Destination.objects.filter(is_active=True)
 
 
 class TourSitemap(Sitemap):

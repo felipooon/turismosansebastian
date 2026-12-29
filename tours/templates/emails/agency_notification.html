@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nueva reserva agendada {{ booking.booking_code }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f1f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9; padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#0f172a; padding:22px 26px; color:#ffffff;">
+              <div style="font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#94a3b8; margin-bottom:4px;">
+                Notificación Interna · Agenda
+              </div>
+              <div style="font-size:20px; font-weight:700;">
+                Nueva reserva: {{ booking.booking_code }}
+              </div>
+            </td>
+          </tr>
+
+          <!-- Status Bar -->
+          <tr>
+            {% if booking.payment_status == 'paid' %}
+              <td style="background-color:#ecfdf5; border-bottom:1px solid #a7f3d0; padding:11px 26px; font-size:13px; font-weight:700; color:#047857;">
+                Estado: PAGADA Y CONFIRMADA ({{ booking.get_payment_method_display }})
+              </td>
+            {% else %}
+              <td style="background-color:#fffbeb; border-bottom:1px solid #fde68a; padding:11px 26px; font-size:13px; font-weight:700; color:#b45309;">
+                Estado: PENDIENTE DE TRANSFERENCIA — Contactar al pasajero
+              </td>
+            {% endif %}
+          </tr>
+
+          <!-- Details Table -->
+          <tr>
+            <td style="padding:24px 26px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px; border-collapse:collapse;">
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b; width:38%;">Tour</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0f172a;">{{ tour_title }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Fecha de salida</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0f172a;">
+                    {% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}Por definir{% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Pasajero</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0f172a;">{{ booking.full_name }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Correo</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0;">
+                    <a href="mailto:{{ booking.email }}" style="color:#1d4ed8; text-decoration:none;">{{ booking.email }}</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Teléfono / WhatsApp</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; font-weight:600; color:#0f172a;">{{ booking.phone }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Cupos</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#0f172a;">
+                    <strong>{{ booking.adults }}</strong> adulto(s){% if booking.children %} + <strong>{{ booking.children }}</strong> niño(s){% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Desglose</td>
+                  <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#334155;">
+                    {{ booking.adults }} × {{ booking.formatted_unit_adult }} = {{ booking.formatted_adult_subtotal }}
+                    {% if booking.children %}
+                      <br>{{ booking.children }} × {{ booking.formatted_unit_child }} = {{ booking.formatted_child_subtotal }}
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:11px 0; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600;">Total</td>
+                  <td style="padding:11px 0; border-bottom:1px solid #e2e8f0; font-size:18px; font-weight:700; color:#1d4ed8;">
+                    {{ booking.formatted_total }} CLP
+                  </td>
+                </tr>
+                {% if booking.payment_ref %}
+                  <tr>
+                    <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; color:#64748b;">Referencia de pago</td>
+                    <td style="padding:9px 0; border-bottom:1px solid #e2e8f0; font-weight:600; color:#0f172a;">{{ booking.payment_ref }}</td>
+                  </tr>
+                {% endif %}
+                <tr>
+                  <td style="padding:9px 0; color:#64748b;">Comentarios</td>
+                  <td style="padding:9px 0; color:#334155;">{{ booking.notes|default:"Sin comentarios adicionales." }}</td>
+                </tr>
+              </table>
+
+              <!-- Action Buttons -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:22px;">
+                <tr>
+                  <td align="center">
+                    {% if panel_url %}
+                      <a href="{{ panel_url }}" style="display:inline-block; background-color:#1d4ed8; color:#ffffff; text-decoration:none; font-size:13.5px; font-weight:600; padding:11px 20px; border-radius:7px; margin:0 6px 8px;">
+                        Ver en el Panel
+                      </a>
+                    {% endif %}
+                    <a href="https://wa.me/{{ booking.phone|cut:'+'|cut:' ' }}?text=Hola%20{{ booking.full_name|urlencode }},%20te%20escribimos%20de%20Turismo%20San%20Sebasti%C3%A1n%20por%20tu%20reserva%20{{ booking.booking_code }}." style="display:inline-block; background-color:#16a34a; color:#ffffff; text-decoration:none; font-size:13.5px; font-weight:600; padding:11px 20px; border-radius:7px; margin:0 6px 8px;">
+                      Escribir por WhatsApp
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:14px 26px; text-align:center; font-size:12px; color:#64748b;">
+              Correo automático generado por {{ site_settings.site_name }}.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

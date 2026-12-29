@@ -1,37 +1,90 @@
 {% extends 'tours/base.html' %}
+{% load tour_i18n %}
 
-{% block title %}{% if selected_destination %}{{ selected_destination.seo_title|default:selected_destination.name }}{% else %}Destinos y Tours desde Puerto Montt | {{ site_settings.site_name }}{% endif %}{% endblock %}
+{% block title %}{% if selected_destination %}{% dest_name selected_destination lang %} | {{ site_settings.site_name }}{% else %}{{ t.all_destinations_title }} | {{ site_settings.site_name }}{% endif %}{% endblock %}
+{% block meta_description %}{% if selected_destination %}{{ selected_destination.seo_description|default:selected_destination.summary|default:site_settings.meta_description }}{% else %}Explora todos los tours y excursiones desde Puerto Montt: Chiloé, Volcán Osorno, Saltos del Petrohué, Carretera Austral y Termas de Puyehue.{% endif %}{% endblock %}
+{% block og_title %}{% if selected_destination %}Tours en {{ selected_destination.name }} | {{ site_settings.site_name }}{% else %}Destinos y Tours desde Puerto Montt | {{ site_settings.site_name }}{% endif %}{% endblock %}
+{% block og_description %}{% if selected_destination %}{{ selected_destination.seo_description|default:selected_destination.summary|default:site_settings.meta_description }}{% else %}Explora todos los tours y excursiones desde Puerto Montt y la Región de Los Lagos.{% endif %}{% endblock %}
+{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% if selected_destination %}{{ selected_destination.get_absolute_url }}{% else %}{% url 'tours:tour_list' %}{% endif %}{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Inicio",
+          "item": "{{ request.scheme }}://{{ request.get_host }}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Destinos",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'tours:tour_list' %}"
+        }{% if selected_destination %},
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ selected_destination.name|escapejs }}",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{{ selected_destination.get_absolute_url }}"
+        }{% endif %}
+      ]
+    }{% if tours %},
+    {
+      "@type": "ItemList",
+      "name": "{% if selected_destination %}Tours en {{ selected_destination.name|escapejs }}{% else %}Tours desde Puerto Montt{% endif %}",
+      "itemListElement": [
+        {% for tour in tours %}{
+          "@type": "ListItem",
+          "position": {{ forloop.counter }},
+          "url": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}",
+          "name": "{{ tour.title|escapejs }}"
+        }{% if not forloop.last %},{% endif %}{% endfor %}
+      ]
+    }{% endif %}
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <section class="section section-gray" style="padding: 40px 0;">
   <div class="container">
-    <h1 class="section-title" style="margin-bottom: 18px;">
+    <h1 class="section-title" style="margin-bottom: {% if selected_destination and selected_destination.summary %}8px{% else %}18px{% endif %};">
       {% if selected_destination %}
-        Tours en {{ selected_destination.name }}
+        {{ t.tours_in_prefix }} {% dest_name selected_destination lang %}
       {% else %}
-        Todos nuestros Destinos y Tours
+        {{ t.all_destinations_title }}
       {% endif %}
     </h1>
+    {% if selected_destination and selected_destination.summary %}
+      <p style="color:var(--text); margin:0 0 18px; max-width:780px;">{% dest_summary selected_destination lang %}</p>
+    {% endif %}
 
     <form class="search-box" action="{% url 'tours:tour_list' %}" method="get">
       <div class="search-field">
-        <label for="q">Buscar tour</label>
-        <input id="q" name="q" type="text" value="{{ query }}" placeholder="Ej: Chiloé, Petrohué, Volcán...">
+        <label for="q">{{ t.search_tour_label }}</label>
+        <input id="q" name="q" type="text" value="{{ query }}" placeholder="{{ t.search_tour_placeholder }}">
       </div>
       <div class="search-field">
-        <label for="destino">Destino</label>
+        <label for="destino">{{ t.search_destination }}</label>
         <select id="destino" name="destino">
-          <option value="">Todos los destinos</option>
+          <option value="">{{ t.search_all_destinations }}</option>
           {% for d in destinations %}
-            <option value="{{ d.slug }}" {% if d.slug == dest_slug %}selected{% endif %}>{{ d.name }}</option>
+            <option value="{{ d.slug }}" {% if d.slug == dest_slug %}selected{% endif %}>{% dest_name d lang %}</option>
           {% endfor %}
         </select>
       </div>
       <div class="search-field">
-        <label for="fecha">¿Cuándo?</label>
+        <label for="fecha">{{ t.search_when }}</label>
         <input id="fecha" name="fecha" type="date" value="{{ travel_date }}">
       </div>
-      <button type="submit" class="search-submit">Filtrar</button>
+      <button type="submit" class="search-submit">{{ t.search_filter }}</button>
     </form>
   </div>
 </section>
@@ -43,23 +96,23 @@
         {% for tour in tours %}
           <article class="tour-card">
             <a href="{{ tour.get_absolute_url }}?fecha={{ travel_date }}&adultos={{ adults }}&ninos={{ children }}" class="tour-thumb">
-              <img src="{{ tour.get_image_url }}" alt="{{ tour.title }}" loading="lazy">
+              <img src="{{ tour.get_image_url }}" alt="{% tour_field tour 'title' lang %}" loading="lazy">
               {% if tour.destination %}
-                <span class="tour-badge">{{ tour.destination.name }}</span>
+                <span class="tour-badge">{% dest_name tour.destination lang %}</span>
               {% endif %}
             </a>
             <div class="tour-body">
-              <div class="tour-meta">⏱ {{ tour.duration }}</div>
+              <div class="tour-meta">⏱ {% tour_field tour 'duration' lang %}</div>
               <h2 class="tour-title">
-                <a href="{{ tour.get_absolute_url }}?fecha={{ travel_date }}&adultos={{ adults }}&ninos={{ children }}">{{ tour.title }}</a>
+                <a href="{{ tour.get_absolute_url }}?fecha={{ travel_date }}&adultos={{ adults }}&ninos={{ children }}">{% tour_field tour 'title' lang %}</a>
               </h2>
-              <p class="tour-desc">{{ tour.short_description|truncatechars:105 }}</p>
+              <p class="tour-desc">{% tour_field tour 'short_description' lang as t_short %}{{ t_short|truncatechars:105 }}</p>
               <div class="tour-footer">
                 <div class="tour-price">
-                  <small>Desde</small>
+                  <small>{{ t.from_label }}</small>
                   <strong>{{ tour.formatted_price }}</strong>
                 </div>
-                <a href="{{ tour.get_absolute_url }}?fecha={{ travel_date }}&adultos={{ adults }}&ninos={{ children }}" class="btn-primary">Reservar</a>
+                <a href="{{ tour.get_absolute_url }}?fecha={{ travel_date }}&adultos={{ adults }}&ninos={{ children }}" class="btn-primary">{{ t.book_now }}</a>
               </div>
             </div>
           </article>
@@ -67,7 +120,7 @@
       </div>
     {% else %}
       <div class="card-box" style="text-align:center;">
-        <p>No encontramos tours con ese filtro. <a href="{% url 'tours:tour_list' %}" style="color:var(--primary); font-weight:600;">Ver todos los tours</a></p>
+        <p>{{ t.no_tours_found }} <a href="{% url 'tours:tour_list' %}" style="color:var(--primary); font-weight:600;">{{ t.see_all_tours }}</a></p>
       </div>
     {% endif %}
   </div>

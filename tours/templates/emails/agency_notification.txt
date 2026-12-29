@@ -1,0 +1,20 @@
+NUEVA RESERVA AGENDADA - {{ booking.booking_code }}
+========================================
+Estado: {% if booking.payment_status == 'paid' %}PAGADA Y CONFIRMADA ({{ booking.get_payment_method_display }}){% else %}PENDIENTE DE TRANSFERENCIA{% endif %}
+Tour: {{ tour_title }}
+Fecha de salida: {% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}Por definir{% endif %}
+
+Pasajero: {{ booking.full_name }}
+Correo: {{ booking.email }}
+Teléfono / WhatsApp: {{ booking.phone }}
+Cupos: {{ booking.adults }} adulto(s){% if booking.children %} + {{ booking.children }} niño(s){% endif %}
+
+Desglose:
+- {{ booking.adults }} x {{ booking.formatted_unit_adult }} = {{ booking.formatted_adult_subtotal }}
+{% if booking.children %}- {{ booking.children }} x {{ booking.formatted_unit_child }} = {{ booking.formatted_child_subtotal }}
+{% endif %}TOTAL: {{ booking.formatted_total }} CLP
+{% if booking.payment_ref %}Referencia: {{ booking.payment_ref }}
+{% endif %}Comentarios: {{ booking.notes|default:"Sin comentarios adicionales." }}
+{% if panel_url %}
+Ver en el Panel: {{ panel_url }}
+{% endif %}

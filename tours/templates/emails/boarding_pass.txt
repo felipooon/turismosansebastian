@@ -1,0 +1,22 @@
+{% if is_en %}BOARDING PASS{% else %}TARJETA DE EMBARQUE{% endif %} - {{ site_settings.site_name }}
+========================================
+{% if is_en %}Booking code{% else %}Código de reserva{% endif %}: {{ booking.booking_code }}
+{% if is_en %}Status{% else %}Estado{% endif %}: {% if booking.payment_status == 'paid' %}{% if is_en %}Confirmed & Paid{% else %}Confirmada y Pagada{% endif %}{% else %}{% if is_en %}Pending bank transfer{% else %}Pendiente de transferencia{% endif %}{% endif %}
+{% if booking.payment_ref %}{% if is_en %}Reference{% else %}Referencia{% endif %}: {{ booking.payment_ref }}
+{% endif %}
+Tour: {{ tour_title }}
+{% if tour_duration %}{% if is_en %}Duration{% else %}Duración{% endif %}: {{ tour_duration }}
+{% endif %}{% if is_en %}Passenger{% else %}Pasajero{% endif %}: {{ booking.full_name }}
+{% if is_en %}Departure date{% else %}Fecha de salida{% endif %}: {% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}{% if is_en %}To be confirmed{% else %}Por confirmar{% endif %}{% endif %}
+{% if is_en %}Meeting point{% else %}Punto de salida{% endif %}: {{ departure_point }}
+
+{% if is_en %}Payment summary{% else %}Detalle de tu compra{% endif %}:
+- {{ booking.adults }} x {% if is_en %}Adult{% else %}Adulto{% endif %} ({{ booking.formatted_unit_adult }}) = {{ booking.formatted_adult_subtotal }}
+{% if booking.children %}- {{ booking.children }} x {% if is_en %}Child{% else %}Niño{% endif %} ({{ booking.formatted_unit_child }}) = {{ booking.formatted_child_subtotal }}
+{% endif %}TOTAL: {{ booking.formatted_total }} CLP
+
+{% if booking.notes %}{% if is_en %}Notes{% else %}Comentarios{% endif %}: {{ booking.notes }}
+{% endif %}
+WhatsApp: https://wa.me/{{ site_settings.whatsapp_number }}
+{{ site_settings.address }}, Puerto Montt, Chile
+Tel: {{ site_settings.phone }} | {{ site_settings.email }}

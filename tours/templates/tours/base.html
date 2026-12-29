@@ -1,35 +1,94 @@
-{% load static %}
+{% load static tour_i18n %}
 <!DOCTYPE html>
-<html lang="es-CL">
+<html lang="{{ t.html_lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ site_settings.site_name }} – {{ site_settings.tagline }}{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description }}{% endblock %}">
-  <link rel="canonical" href="{{ request.build_absolute_uri }}">
-  <meta property="og:title" content="{% block og_title %}{{ site_settings.site_name }}{% endblock %}">
-  <meta property="og:description" content="{% block og_description %}{{ site_settings.meta_description }}{% endblock %}">
-  <meta property="og:type" content="website">
+  <title>{% block title %}{{ t.meta_title_home }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ t.meta_desc_home }}{% endblock %}">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+  <link rel="alternate" hreflang="es-CL" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <link rel="alternate" hreflang="en" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}?lang=en">
+  <link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ request.scheme }}://{{ request.get_host }}/llms.txt">
+  <meta name="geo.region" content="CL-LL">
+  <meta name="geo.placename" content="Puerto Montt">
+  <meta name="geo.position" content="-41.4718;-72.9369">
+  <meta name="ICBM" content="-41.4718, -72.9369">
+  <meta property="og:site_name" content="{{ site_settings.site_name }}">
+  <meta property="og:locale" content="{{ t.og_locale }}">
+  <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ t.meta_title_home }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ t.meta_desc_home }}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ site_settings.hero_image_url }}{% endblock %}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}{{ t.meta_title_home }}{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}{{ t.meta_desc_home }}{% endblock %}">
+  <meta name="twitter:image" content="{% block twitter_image %}{{ site_settings.hero_image_url }}{% endblock %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'tours/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'tours/css/style.css' %}?v=5">
   {% block extra_head %}{% endblock %}
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "TravelAgency",
-    "name": "{{ site_settings.site_name|escapejs }}",
-    "description": "{{ site_settings.meta_description|escapejs }}",
-    "telephone": "{{ site_settings.phone|escapejs }}",
-    "email": "{{ site_settings.email|escapejs }}",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "{{ site_settings.address|escapejs }}",
-      "addressLocality": "Puerto Montt",
-      "addressRegion": "Los Lagos",
-      "addressCountry": "CL"
-    }
+    "@graph": [
+      {
+        "@type": "TravelAgency",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#agency",
+        "name": "{{ site_settings.site_name|escapejs }}",
+        "description": "{{ site_settings.meta_description|escapejs }}",
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "logo": "{{ site_settings.logo_url|escapejs }}",
+        "image": "{{ site_settings.hero_image_url|escapejs }}",
+        "telephone": "{{ site_settings.phone|escapejs }}",
+        "email": "{{ site_settings.email|escapejs }}",
+        {% if site_settings.instagram_url %}"sameAs": ["{{ site_settings.instagram_url|escapejs }}"],{% endif %}
+        "priceRange": "$$",
+        "currenciesAccepted": "CLP",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "{{ site_settings.address|escapejs }}",
+          "addressLocality": "Puerto Montt",
+          "addressRegion": "Los Lagos",
+          "addressCountry": "CL"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": -41.4718,
+          "longitude": -72.9369
+        },
+        "areaServed": [
+          { "@type": "City", "name": "Puerto Montt" },
+          { "@type": "City", "name": "Puerto Varas" },
+          { "@type": "City", "name": "Frutillar" },
+          { "@type": "AdministrativeArea", "name": "Chiloé" },
+          { "@type": "AdministrativeArea", "name": "Región de Los Lagos" }
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "{{ site_settings.phone|escapejs }}",
+          "contactType": "reservations",
+          "availableLanguage": ["Spanish"]
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#website",
+        "url": "{{ request.scheme }}://{{ request.get_host }}/",
+        "name": "{{ site_settings.site_name|escapejs }}",
+        "inLanguage": "es-CL",
+        "publisher": { "@id": "{{ request.scheme }}://{{ request.get_host }}/#agency" },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "{{ request.scheme }}://{{ request.get_host }}/destinos/?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    ]
   }
   </script>
 </head>
@@ -40,10 +99,32 @@
         <img src="{{ site_settings.logo_url }}" alt="{{ site_settings.site_name }}">
       </a>
       <nav class="main-nav">
-        <a href="{% url 'tours:home' %}">Inicio</a>
-        <a href="{% url 'tours:tour_list' %}">DESTINOS</a>
-        <a href="{% url 'tours:home' %}#nuestra-historia">Nuestra historia</a>
-        <a href="{% url 'panel:dashboard' %}" class="btn-admin">Panel</a>
+        <a href="{% url 'tours:home' %}">{{ t.nav_home }}</a>
+        <a href="{% url 'tours:tour_list' %}">{{ t.nav_destinations }}</a>
+        <a href="{% url 'tours:home' %}#nuestra-historia">{{ t.nav_story }}</a>
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <a href="{% url 'tours:set_language' 'es' %}?next={{ request.get_full_path|urlencode }}" class="lang-btn {% if not is_en %}is-active{% endif %}" title="{{ t.lang_label_es }}" aria-label="{{ t.lang_label_es }}">
+            <svg viewBox="0 0 24 16" width="20" height="14" aria-hidden="true">
+              <rect width="24" height="8" fill="#ffffff"/>
+              <rect y="8" width="24" height="8" fill="#d52b1e"/>
+              <rect width="8" height="8" fill="#0039a6"/>
+              <polygon points="4,1.6 4.6,3.4 6.5,3.4 5,4.5 5.6,6.3 4,5.2 2.4,6.3 3,4.5 1.5,3.4 3.4,3.4" fill="#ffffff"/>
+            </svg>
+            <span>ES</span>
+          </a>
+          <a href="{% url 'tours:set_language' 'en' %}?next={{ request.get_full_path|urlencode }}" class="lang-btn {% if is_en %}is-active{% endif %}" title="{{ t.lang_label_en }}" aria-label="{{ t.lang_label_en }}">
+            <svg viewBox="0 0 24 16" width="20" height="14" aria-hidden="true">
+              <rect width="24" height="16" fill="#b22234"/>
+              <rect y="1.8" width="24" height="1.5" fill="#fff"/>
+              <rect y="4.9" width="24" height="1.5" fill="#fff"/>
+              <rect y="8" width="24" height="1.5" fill="#fff"/>
+              <rect y="11.1" width="24" height="1.5" fill="#fff"/>
+              <rect y="14.2" width="24" height="1.5" fill="#fff"/>
+              <rect width="10" height="8.5" fill="#3c3b6e"/>
+            </svg>
+            <span>EN</span>
+          </a>
+        </div>
       </nav>
     </div>
   </header>
@@ -57,38 +138,49 @@
       <div class="footer-grid">
         <div>
           <h4>{{ site_settings.site_name }}</h4>
-          <p>{{ site_settings.tagline }}</p>
-          <p><strong>Dirección:</strong> {{ site_settings.address }}</p>
-          <p><strong>Teléfono:</strong> {{ site_settings.phone }}<br>
-             <strong>Email:</strong> {{ site_settings.email }}</p>
+          <p>{{ t.footer_tagline }}</p>
+          <p><strong>{{ t.footer_address_label }}</strong> {{ site_settings.address }}</p>
+          <p><strong>{{ t.footer_phone_label }}</strong> <a href="tel:{{ site_settings.phone|cut:' ' }}">{{ site_settings.phone }}</a><br>
+             <strong>{{ t.footer_email_label }}</strong> <a href="mailto:{{ site_settings.email }}">{{ site_settings.email }}</a></p>
+          <div class="footer-social">
+            <a class="social-link social-wa" href="https://wa.me/{{ site_settings.whatsapp_number }}?text={{ t.wa_default_msg|urlencode }}" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.82 14.07c-.24.68-1.41 1.3-1.94 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.91-1.26-4.81-4.2-4.96-4.4-.15-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.83 2.02.9 2.17.07.15.12.32.02.52-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.3-.13.6.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.19-.29.39-.24.66-.15.27.1 1.7.8 1.99.95.29.15.48.22.56.34.07.12.07.7-.17 1.38z"/></svg>
+              <span>WhatsApp</span>
+            </a>
+            {% if site_settings.instagram_url %}
+              <a class="social-link social-ig" href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener me">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                <span>Instagram</span>
+              </a>
+            {% endif %}
+          </div>
         </div>
         <div>
-          <h4>Destinos Populares</h4>
+          <h4>{{ t.footer_popular_destinations }}</h4>
           <ul class="footer-links">
             {% for d in nav_destinations %}
-              <li><a href="{% url 'tours:tour_list' %}?destino={{ d.slug }}">{{ d.name }}</a></li>
+              <li><a href="{{ d.get_absolute_url }}">{% dest_name d lang %}</a></li>
             {% endfor %}
           </ul>
         </div>
         <div>
-          <h4>Información</h4>
+          <h4>{{ t.footer_info }}</h4>
           <ul class="footer-links">
-            <li><a href="{% url 'tours:tour_list' %}">Todos los Tours</a></li>
-            <li><a href="{% url 'tours:home' %}#nuestra-historia">Nuestra historia</a></li>
-            <li><a href="/sitemap.xml">Sitemap SEO</a></li>
-            <li><a href="/admin/">Acceso Administrador</a></li>
+            <li><a href="{% url 'tours:tour_list' %}">{{ t.footer_all_tours }}</a></li>
+            <li><a href="{% url 'tours:home' %}#nuestra-historia">{{ t.footer_story }}</a></li>
+            <li><a href="{% url 'tours:home' %}#preguntas-frecuentes">{{ t.footer_faq }}</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© {% now "Y" %} {{ site_settings.site_name }}. Todos los derechos reservados.</span>
-        <span>Demo en Django con Panel Autoadministrable &amp; SEO Optimizado</span>
+        <span>© {% now "Y" %} {{ site_settings.site_name }}. {{ t.footer_rights }}</span>
+        <span>{{ t.footer_sub }}</span>
       </div>
     </div>
   </footer>
 
-  <a class="wa-float" href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola%20Turismo%20San%20Sebasti%C3%A1n,%20necesito%20informaci%C3%B3n%20sobre%20sus%20tours%20desde%20Puerto%20Montt." target="_blank" rel="noopener">
-    ¿Necesitas ayuda? Hablemos!
+  <a class="wa-float" href="https://wa.me/{{ site_settings.whatsapp_number }}?text={{ t.wa_default_msg|urlencode }}" target="_blank" rel="noopener">
+    {{ t.wa_float_text }}
   </a>
 </body>
 </html>

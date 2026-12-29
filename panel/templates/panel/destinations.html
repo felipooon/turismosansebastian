@@ -10,16 +10,23 @@
       <thead>
         <tr>
           <th>Nombre</th>
-          <th>Slug</th>
           <th>Estado</th>
+          <th>Acción</th>
         </tr>
       </thead>
       <tbody>
         {% for d in destinations %}
           <tr>
             <td><strong>{{ d.name }}</strong></td>
-            <td style="font-size:12px; color:var(--text);">/destinos/?destino={{ d.slug }}</td>
             <td>{% if d.is_active %}<span class="badge badge-confirmed">Activo</span>{% else %}<span class="badge badge-cancelled">Oculto</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'panel:destination_toggle' d.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline" style="padding:5px 10px; font-size:12px;">
+                  {% if d.is_active %}Ocultar{% else %}Activar{% endif %}
+                </button>
+              </form>
+            </td>
           </tr>
         {% endfor %}
       </tbody>
@@ -31,11 +38,30 @@
     <form method="post">
       {% csrf_token %}
       {% for field in form %}
-        <div class="form-field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-        </div>
+        {% if '_en' not in field.name %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endif %}
       {% endfor %}
+
+      <details style="margin:8px 0 16px; border:1px solid var(--border); border-radius:8px; padding:10px 14px; background:#f8fafc;">
+        <summary style="cursor:pointer; font-size:12.5px; font-weight:600; color:var(--dark);">
+          Traducción al inglés (opcional — automática)
+        </summary>
+        <div style="margin-top:10px;">
+          {% for field in form %}
+            {% if '_en' in field.name %}
+              <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </details>
+
       <button type="submit" class="btn btn-primary">Guardar Destino</button>
     </form>
   </div>

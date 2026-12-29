@@ -1,22 +1,74 @@
 {% extends 'tours/base.html' %}
+{% load tour_i18n %}
 
-{% block title %}{{ tour.seo_title|default:tour.title }}{% endblock %}
+{% block title %}{% tour_field tour 'title' lang %} | {{ site_settings.site_name }}{% endblock %}
 {% block meta_description %}{{ tour.seo_description|default:tour.short_description }}{% endblock %}
 {% block og_title %}{{ tour.title }} | {{ site_settings.site_name }}{% endblock %}
 {% block og_description %}{{ tour.short_description }}{% endblock %}
+{% block og_image %}{% if tour.get_image_url %}{% if 'http' in tour.get_image_url %}{{ tour.get_image_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ tour.get_image_url }}{% endif %}{% else %}{{ site_settings.hero_image_url }}{% endif %}{% endblock %}
+{% block twitter_title %}{{ tour.title }} | {{ site_settings.site_name }}{% endblock %}
+{% block twitter_description %}{{ tour.short_description }}{% endblock %}
+{% block twitter_image %}{% if tour.get_image_url %}{% if 'http' in tour.get_image_url %}{{ tour.get_image_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ tour.get_image_url }}{% endif %}{% else %}{{ site_settings.hero_image_url }}{% endif %}{% endblock %}
 
 {% block extra_head %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "TouristTrip",
-  "name": "{{ tour.title|escapejs }}",
-  "description": "{{ tour.short_description|escapejs }}",
-  "offers": {
-    "@type": "Offer",
-    "price": "{{ tour.price_from }}",
-    "priceCurrency": "CLP"
-  }
+  "@graph": [
+    {
+      "@type": "TouristTrip",
+      "name": "{{ tour.title|escapejs }}",
+      "description": "{{ tour.short_description|escapejs }}",
+      "url": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}",
+      "image": "{% if tour.get_image_url %}{% if 'http' in tour.get_image_url %}{{ tour.get_image_url|escapejs }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ tour.get_image_url|escapejs }}{% endif %}{% else %}{{ site_settings.hero_image_url|escapejs }}{% endif %}",
+      "touristType": ["Turistas", "Familias", "Viajeros"],
+      "provider": {
+        "@id": "{{ request.scheme }}://{{ request.get_host }}/#agency"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "{{ tour.price_from }}",
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock",
+        "url": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Inicio",
+          "item": "{{ request.scheme }}://{{ request.get_host }}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Destinos",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'tours:tour_list' %}"
+        }{% if tour.destination %},
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ tour.destination.name|escapejs }}",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{{ tour.destination.get_absolute_url }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "{{ tour.title|escapejs }}",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}"
+        }{% else %},
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ tour.title|escapejs }}",
+          "item": "{{ request.scheme }}://{{ request.get_host }}{{ tour.get_absolute_url }}"
+        }{% endif %}
+      ]
+    }
+  ]
 }
 </script>
 {% endblock %}
@@ -25,9 +77,12 @@
 <section class="section">
   <div class="container">
     <p style="font-size:13px; color:var(--text); margin-bottom:14px;">
-      <a href="{% url 'tours:home' %}">Inicio</a> /
-      <a href="{% url 'tours:tour_list' %}">Destinos</a> /
-      <strong>{{ tour.title }}</strong>
+      <a href="{% url 'tours:home' %}">{{ t.breadcrumb_home }}</a> /
+      <a href="{% url 'tours:tour_list' %}">{{ t.breadcrumb_destinations }}</a> /
+      {% if tour.destination %}
+        <a href="{{ tour.destination.get_absolute_url }}">{% dest_name tour.destination lang %}</a> /
+      {% endif %}
+      <strong>{% tour_field tour 'title' lang %}</strong>
     </p>
 
     {% if messages %}
@@ -39,40 +94,42 @@
     <div class="detail-grid">
       <div>
         <div style="border-radius:8px; overflow:hidden; margin-bottom:24px;">
-          <img src="{{ tour.get_image_url }}" alt="{{ tour.title }}" style="width:100%; max-height:440px; object-fit:cover;">
+          <img src="{{ tour.get_image_url }}" alt="{% tour_field tour 'title' lang %}" style="width:100%; max-height:440px; object-fit:cover;">
         </div>
 
-        <h1 class="section-title" style="margin-bottom:8px;">{{ tour.title }}</h1>
+        <h1 class="section-title" style="margin-bottom:8px;">{% tour_field tour 'title' lang %}</h1>
         <p style="color:var(--text); margin-bottom:20px;">
-          ⏱ <strong>Duración:</strong> {{ tour.duration }} &nbsp;|&nbsp;
-          📍 <strong>Salida:</strong> {{ tour.departure_point }}
+          ⏱ <strong>{{ t.duration_label }}</strong> {% tour_field tour 'duration' lang %} &nbsp;|&nbsp;
+          📍 <strong>{{ t.departure_label }}</strong> {% tour_field tour 'departure_point' lang %}
         </p>
 
         <div class="card-box" style="margin-bottom:20px;">
-          <h2 style="margin-top:0; font-size:20px;">Descripción del Tour</h2>
-          <p style="color:var(--text); white-space:pre-line;">{{ tour.description }}</p>
+          <h2 style="margin-top:0; font-size:20px;">{{ t.description_heading }}</h2>
+          <p style="color:var(--text); white-space:pre-line;">{% tour_field tour 'description' lang %}</p>
         </div>
 
         {% if tour.itinerary %}
         <div class="card-box" style="margin-bottom:20px;">
-          <h2 style="margin-top:0; font-size:20px;">Itinerario Referencial</h2>
-          <p style="color:var(--text); white-space:pre-line;">{{ tour.itinerary }}</p>
+          <h2 style="margin-top:0; font-size:20px;">{{ t.itinerary_heading }}</h2>
+          <p style="color:var(--text); white-space:pre-line;">{% tour_field tour 'itinerary' lang %}</p>
         </div>
         {% endif %}
 
+        {% tour_list_field tour 'includes' lang as includes_items %}
+        {% tour_list_field tour 'not_includes' lang as not_includes_items %}
         <div class="story-grid" style="gap:20px;">
           <div class="card-box">
-            <h3 style="margin-top:0; font-size:17px;">✅ Qué incluye</h3>
+            <h3 style="margin-top:0; font-size:17px;">✅ {{ t.includes_heading }}</h3>
             <ul style="padding-left:18px; color:var(--text); margin:0;">
-              {% for item in tour.includes_list %}
+              {% for item in includes_items %}
                 <li>{{ item }}</li>
               {% endfor %}
             </ul>
           </div>
           <div class="card-box">
-            <h3 style="margin-top:0; font-size:17px;">ℹ️ No incluye</h3>
+            <h3 style="margin-top:0; font-size:17px;">ℹ️ {{ t.not_includes_heading }}</h3>
             <ul style="padding-left:18px; color:var(--text); margin:0;">
-              {% for item in tour.not_includes_list %}
+              {% for item in not_includes_items %}
                 <li>{{ item }}</li>
               {% endfor %}
             </ul>
@@ -82,12 +139,16 @@
 
       <aside class="card-box">
         <div style="border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:16px;">
-          <small style="color:var(--text);">Tarifa por persona desde</small>
+          <small style="color:var(--text);">{{ t.adult_fare_label }}</small>
           <div style="font-size:28px; font-weight:700; color:var(--dark);">{{ tour.formatted_price }} <small style="font-size:14px; font-weight:400;">CLP</small></div>
+          <div style="font-size:13px; color:var(--text); margin-top:4px;">
+            {{ t.child_fare_label }}:
+            <strong>{% if tour.get_child_price %}{{ tour.formatted_child_price }} CLP{% else %}{{ t.child_free_label }}{% endif %}</strong>
+          </div>
         </div>
 
-        <h3 style="margin:0 0 14px; font-size:18px;">Solicitar Reserva</h3>
-        <form method="post">
+        <h3 style="margin:0 0 14px; font-size:18px;">{{ t.request_booking }}</h3>
+        <form method="post" id="booking-calc-form" data-adult-price="{{ tour.price_from }}" data-child-price="{{ tour.get_child_price }}">
           {% csrf_token %}
           {% for field in form %}
             <div class="form-group">
@@ -98,14 +159,75 @@
               {% endif %}
             </div>
           {% endfor %}
-          <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:15px;">Enviar Solicitud</button>
+
+          <div class="price-breakdown" id="price-breakdown">
+            <div class="summary-row">
+              <span id="calc-adult-label">1 × {{ t.adult_fare_label }}</span>
+              <strong id="calc-adult-total">{{ tour.formatted_price }}</strong>
+            </div>
+            <div class="summary-row" id="calc-child-row" style="display:none;">
+              <span id="calc-child-label">0 × {{ t.child_fare_label }}</span>
+              <strong id="calc-child-total">$0</strong>
+            </div>
+            <div class="summary-total">
+              <span>{{ t.estimated_total }}</span>
+              <strong id="calc-grand-total">{{ tour.formatted_price }} <small>CLP</small></strong>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:15px;">{{ t.submit_booking }}</button>
         </form>
 
-        <a href="https://wa.me/{{ site_settings.whatsapp_number }}?text=Hola,%20quiero%20reservar%20el%20tour%20{{ tour.title|urlencode }}" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:12px; padding:10px; border-radius:4px; background:#25d366; color:#fff; font-weight:600; font-size:14px;">
-          Consultar por WhatsApp
+        {% tour_field tour 'title' lang as display_tour_title %}
+        <a href="https://wa.me/{{ site_settings.whatsapp_number }}?text={{ t.wa_tour_msg|urlencode }}%20{{ display_tour_title|urlencode }}" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:12px; padding:10px; border-radius:4px; background:#25d366; color:#fff; font-weight:600; font-size:14px;">
+          {{ t.whatsapp_inquiry }}
         </a>
       </aside>
     </div>
   </div>
 </section>
+
+<script>
+(function() {
+  const form = document.getElementById('booking-calc-form');
+  if (!form) return;
+  const adultPrice = parseInt(form.dataset.adultPrice, 10) || 0;
+  const childPrice = parseInt(form.dataset.childPrice, 10) || 0;
+  const adultsInput = form.querySelector('[name="adults"]');
+  const childrenInput = form.querySelector('[name="children"]');
+  const adultLabel = document.getElementById('calc-adult-label');
+  const adultTotal = document.getElementById('calc-adult-total');
+  const childRow = document.getElementById('calc-child-row');
+  const childLabel = document.getElementById('calc-child-label');
+  const childTotal = document.getElementById('calc-child-total');
+  const grandTotal = document.getElementById('calc-grand-total');
+  const wordAdult = '{{ t.adult_fare_label|escapejs }}';
+  const wordChild = '{{ t.child_fare_label|escapejs }}';
+
+  function fmt(n) {
+    return '$' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function update() {
+    const a = Math.max(1, parseInt(adultsInput.value, 10) || 1);
+    const c = Math.max(0, parseInt(childrenInput.value, 10) || 0);
+    const subA = a * adultPrice;
+    const subC = c * childPrice;
+    adultLabel.textContent = a + ' × ' + wordAdult;
+    adultTotal.textContent = fmt(subA);
+    if (c > 0) {
+      childRow.style.display = 'flex';
+      childLabel.textContent = c + ' × ' + wordChild;
+      childTotal.textContent = fmt(subC);
+    } else {
+      childRow.style.display = 'none';
+    }
+    grandTotal.innerHTML = fmt(subA + subC) + ' <small>CLP</small>';
+  }
+
+  if (adultsInput) adultsInput.addEventListener('input', update);
+  if (childrenInput) childrenInput.addEventListener('input', update);
+  update();
+})();
+</script>
 {% endblock %}

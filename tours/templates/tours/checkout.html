@@ -1,0 +1,103 @@
+{% extends 'tours/base.html' %}
+{% load tour_i18n %}
+
+{% block title %}{{ t.checkout_title }} | {{ site_settings.site_name }}{% endblock %}
+
+{% block content %}
+<section class="section section-gray" style="padding:48px 0;">
+  <div class="container">
+    <h1 class="section-title" style="margin-bottom:6px;">{{ t.checkout_title }}</h1>
+    <p style="color:var(--text); margin:0 0 28px;">{{ t.checkout_subtitle }}</p>
+
+    <div class="detail-grid">
+      <div class="card-box">
+        <h2 style="margin:0 0 18px; font-size:20px;">{{ t.checkout_method_heading }}</h2>
+        <form method="post" id="checkout-form">
+          {% csrf_token %}
+
+          <label class="pay-option">
+            <input type="radio" name="payment_method" value="flow" checked>
+            <div>
+              <strong>{{ t.checkout_flow_title }}</strong>
+              <p>{{ t.checkout_flow_desc }}</p>
+            </div>
+          </label>
+
+          <label class="pay-option">
+            <input type="radio" name="payment_method" value="transfer">
+            <div>
+              <strong>{{ t.checkout_transfer_title }}</strong>
+              <p>{{ t.checkout_transfer_desc }}</p>
+            </div>
+          </label>
+
+          <button type="submit" id="checkout-submit-btn" class="btn-primary" style="width:100%; padding:14px; font-size:15px; margin-top:8px;" data-pay-label="{{ t.checkout_pay_btn }}" data-transfer-label="{{ t.checkout_transfer_btn }}">
+            {{ t.checkout_pay_btn }} — {{ booking.formatted_total }} CLP
+          </button>
+        </form>
+      </div>
+
+      <aside class="card-box">
+        <h2 style="margin:0 0 14px; font-size:18px;">{{ t.checkout_summary_title }}</h2>
+        {% if booking.tour %}
+          <div style="border-radius:6px; overflow:hidden; margin-bottom:14px;">
+            <img src="{{ booking.tour.get_image_url }}" alt="{% tour_field booking.tour 'title' lang %}" style="width:100%; height:160px; object-fit:cover;">
+          </div>
+          <h3 style="margin:0 0 4px; font-size:17px;">{% tour_field booking.tour 'title' lang %}</h3>
+          <p style="margin:0 0 14px; font-size:13px; color:var(--text);">⏱ {% tour_field booking.tour 'duration' lang %}</p>
+        {% endif %}
+
+        <div class="summary-rows">
+          <div class="summary-row">
+            <span>{{ t.checkout_code_label }}</span>
+            <strong>{{ booking.booking_code }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>{{ t.checkout_traveler_label }}</span>
+            <strong>{{ booking.full_name }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>{{ t.checkout_date_label }}</span>
+            <strong>{% if booking.travel_date %}{{ booking.travel_date|date:"d/m/Y" }}{% else %}{{ t.checkout_date_tbd }}{% endif %}</strong>
+          </div>
+        </div>
+
+        <div class="summary-rows" style="border-top:1px solid var(--border); padding-top:12px; margin-top:12px;">
+          <div class="summary-row">
+            <span>{{ booking.adults }} × {{ t.adult_fare_label }} ({{ booking.formatted_unit_adult }})</span>
+            <strong>{{ booking.formatted_adult_subtotal }}</strong>
+          </div>
+          {% if booking.children %}
+            <div class="summary-row">
+              <span>{{ booking.children }} × {{ t.child_fare_label }} ({% if booking.unit_child_price %}{{ booking.formatted_unit_child }}{% else %}{{ t.child_free_label }}{% endif %})</span>
+              <strong>{{ booking.formatted_child_subtotal }}</strong>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="summary-total">
+          <span>{{ t.checkout_total_label }}</span>
+          <strong>{{ booking.formatted_total }} <small>CLP</small></strong>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+(function() {
+  const form = document.getElementById('checkout-form');
+  const btn = document.getElementById('checkout-submit-btn');
+  const totalText = '{{ booking.formatted_total }} CLP';
+  form.querySelectorAll('input[name="payment_method"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      if (this.value === 'flow') {
+        btn.textContent = btn.dataset.payLabel + ' — ' + totalText;
+      } else {
+        btn.textContent = btn.dataset.transferLabel;
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}
